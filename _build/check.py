@@ -183,9 +183,81 @@ if "mailto:joshuaofisrael@gmail.com" not in contact:
     print("contact-email")
     bad += 1
 llms = open(os.path.join(ROOT, "llms.txt"), encoding="utf-8").read()
-if "/printers/hp/officejet-pro-9015/" not in llms or "/cartridges/hp-67/" not in llms:
+if "9015" not in llms or "/printers/hp/officejet-pro-9010-9012-and-premier/" not in llms or "/cartridges/hp-67/" not in llms:
     print("llms")
     bad += 1
+red_path = os.path.join(ROOT, "_redirects")
+if not os.path.isfile(red_path):
+    print("no-redirects")
+    bad += 1
+    redirs = {}
+else:
+    redirs = {}
+    for line in open(red_path, encoding="utf-8"):
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        parts = line.split()
+        if len(parts) >= 2:
+            redirs[parts[0]] = parts[1]
+    src9015 = "/printers/hp/officejet-pro-9015/"
+    if src9015 not in redirs or "officejet-pro-9010-9012-and-premier" not in redirs[src9015]:
+        print("redirect-9015", redirs.get(src9015))
+        bad += 1
+    if src9015 in sm:
+        print("sitemap-9015")
+        bad += 1
+    leaked = 0
+    for src in redirs:
+        if not src.endswith("/"):
+            continue
+        if os.path.isfile(os.path.join(ROOT, src.strip("/"), "index.html")):
+            leaked += 1
+    if leaked:
+        print("redirect-has-file", leaked)
+        bad += 1
+    fam_path = os.path.join(ROOT, "printers/hp/officejet-pro-9010-9012-and-premier/index.html")
+    if not os.path.isfile(fam_path):
+        print("family-9010-missing-file")
+        bad += 1
+    else:
+        fam = open(fam_path, encoding="utf-8").read()
+        for needle in ("962", "16 Nov 2026", "963", "Instant Ink", "6 Dec 2026"):
+            if needle not in fam:
+                print("family-9010-missing", needle)
+                bad += 1
+        if LAUNCH and "noindex" in fam:
+            print("family-9010-noindex")
+            bad += 1
+        if "officejet-pro-9015" not in fam:
+            print("family-9010-names")
+            bad += 1
+    arch = os.path.join(ROOT, "_build/retired/printers/hp/officejet-pro-9015/index.html")
+    if not os.path.isfile(arch):
+        print("archive-9015")
+        bad += 1
+    else:
+        ah = open(arch, encoding="utf-8").read()
+        if "noindex" not in ah or "962" not in ah:
+            print("archive-9015-body")
+            bad += 1
+    printers_index = open(os.path.join(ROOT, "printers/index.html"), encoding="utf-8").read()
+    if re.search(r'href="/(printers|cartridges)/[^"]*\?', printers_index):
+        print("printers-filter-url")
+        bad += 1
+    # Public pages must not link at a redirected address.
+    linked = 0
+    for f in files:
+        if "/_build/" in f:
+            continue
+        h = open(f, encoding="utf-8").read()
+        for href in re.findall(r'href="(/[^"#?]*)"', h):
+            if href in redirs or (href.rstrip("/") in redirs):
+                linked += 1
+                if linked <= 5:
+                    print("link-to-redirect", os.path.relpath(f, ROOT), href)
+    if linked:
+        bad += 1
 key = const("INDEXNOW_KEY")
 key_path = os.path.join(ROOT, (key or "missing") + ".txt")
 if not key or not os.path.isfile(key_path) or open(key_path, encoding="utf-8").read().strip() != key:

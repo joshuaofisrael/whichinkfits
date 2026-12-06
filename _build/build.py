@@ -9,6 +9,10 @@ Set GA4_ID before --launch. check.py --launch fails while GA4_ID is empty.
 Canonicals always use https://whichinkfits.com/. Paths are root relative.
 The CNAME file is always written. Facts come from _build/hp_catalog.json and
 _build/more.py. This script does not invent a cartridge number.
+Models that share one supply list are published once, on the series page.
+Old model URLs are 301 lines in _redirects. Full copies live in
+_build/retired/ and are not part of the site. The printers index stays a
+brand list, with no filter addresses.
 See LAUNCH-NOTES.md for the launch-day commands.
 """
 import html, json, os, re, shutil, sys
@@ -38,6 +42,10 @@ CHECKED_1120_H = "20 Nov 2026"
 # Rechecks and the new yield guide from the 21 Nov 2026 SEO batch.
 CHECKED_1121 = "2026-11-21"
 CHECKED_1121_H = "21 Nov 2026"
+# Day the identical model URLs were folded onto series pages. Not a recheck
+# of cartridge numbers. Visible "last verified" dates stay on the source day.
+CONSOLIDATED = "2026-12-06"
+CONSOLIDATED_H = "6 Dec 2026"
 INSTANT_INK_PHOTO = "/assets/photos/ink-cartridges-printer.png"
 BANK_PHOTO = "/assets/photos/ink-cartridges-printer.png"
 INDEXNOW_KEY = "4f77a5e3aae98a8a1031b02723738f83"
@@ -52,6 +60,9 @@ HP_TITLE = "Which cartridges work with my HP printer?"
 LEGAL_LINE = "© 2026 Joshua Israel Ventures LLC. All rights reserved. Which Ink Fits is a trade name of Joshua Israel Ventures LLC, a Florida limited liability company."
 E = html.escape
 PAGES = []
+# (brand, slug) -> public path. Redirect sources are old URLs that must not be files.
+CANON = {}
+REDIRECTS = []
 
 BRANDS = {
     "hp": "HP",
@@ -172,10 +183,24 @@ def analytics_markup():
     )
     return head, body
 
+def rewrite_links(content):
+    """Point model and retired hub links at the public page."""
+    for src, dest in REDIRECTS:
+        if src != dest:
+            content = content.replace('href="' + src + '"', 'href="' + dest + '"')
+    return content
+
 def write(path, content):
+    content = rewrite_links(content)
     fp = os.path.join(ROOT, path.lstrip("/"))
     if path.endswith("/"):
         fp = os.path.join(fp, "index.html")
+    os.makedirs(os.path.dirname(fp), exist_ok=True)
+    open(fp, "w", encoding="utf-8").write(content)
+
+def write_retired(url_path, content):
+    rel = url_path.strip("/")
+    fp = os.path.join(ROOT, "_build", "retired", rel, "index.html")
     os.makedirs(os.path.dirname(fp), exist_ok=True)
     open(fp, "w", encoding="utf-8").write(content)
 
@@ -576,17 +601,22 @@ def printer_page(p, series, fam):
             seen.add(r["family"])
             fam_links.append('<a href="/cartridges/' + r["family"] + '/">' + E(r["label"]) + "</a>")
     sib_html = ""
-    if sib and len(sib["members"]) > 1:
+    if sib and len(sib["members"]) > 1 and sib.get("consolidate") in ("family", "links"):
         items = []
+        hub = "/printers/" + p["brand"] + "/" + sib["slug"] + "/"
         for m in sib["members"]:
             if m == p["slug"]:
                 continue
             mate = next(x for x in ALL if x["brand"] == p["brand"] and x["slug"] == m)
+            dest = CANON.get((p["brand"], m), "")
+            if dest == path or dest == hub:
+                continue
             items.append('<li><a href="/printers/' + p["brand"] + "/" + m + '/">' + E(mate["name"]) + "</a></li>")
-        hub = "/printers/" + p["brand"] + "/" + sib["slug"] + "/"
         hub_name = sib["name"] if re.search(r"series|printers", sib["name"], re.I) else sib["name"] + " series"
         sib_html = "<h2>Same series</h2><p>" + ("Other models in this HP section." if p["brand"] == "hp" else "Other models on the same manufacturer list.") + "</p>"
-        sib_html += '<p><a href="' + hub + '">' + E(hub_name) + "</a></p><ul class=\"cols\">" + "".join(items) + "</ul>"
+        sib_html += '<p><a href="' + hub + '">' + E(hub_name) + "</a></p>"
+        if items:
+            sib_html += '<ul class="cols">' + "".join(items) + "</ul>"
     faqs = pick_faq(p, lead_nums)
     extra_links = []
     if p["medium"] != "ink cartridges":
@@ -613,9 +643,20 @@ def printer_page(p, series, fam):
     if p["medium"] == "ink bottles":
         body = body.replace(": which cartridges fit", ": which supplies fit", 1)
     crumbs = [("/", "Home"), ("/printers/", "Printers"), ("/printers/" + p["brand"] + "/", BRANDS[p["brand"]])]
-    if sib and not sib.get("skip_page"):
+    if sib and sib.get("consolidate") in ("family", "links"):
         crumbs.append(("/printers/" + p["brand"] + "/" + sib["slug"] + "/", sib["name"]))
     crumbs.append((path, p["name"]))
+    retired = CANON.get((p["brand"], p["slug"]), path) != path
+    if retired:
+        dest = CANON[(p["brand"], p["slug"])]
+        body = (
+            '<p class="note">Retired copy kept in the build archive. The public address redirects to <a href="'
+            + dest + '">the series page</a>. Numbers were not rechecked for this copy.</p>'
+            + body
+        )
+        archived = page(path, title, desc, body, [article_ld(p["name"] + " supplies", path, pub), faq_ld(faqs)], crumbs, noindex=True, lastmod=pub)
+        write_retired(path, rewrite_links(archived))
+        return
     write(path, page(path, title, desc, body, [article_ld(p["name"] + " supplies", path, pub), faq_ld(faqs)], crumbs, lastmod=pub))
 
 def series_enrichment(s, members, nums):
@@ -658,10 +699,10 @@ def series_enrichment(s, members, nums):
             ("Is HP 67 the only US number for the DeskJet 1200 Series?",
              "On HP's North America and Asia Pacific column for this series, yes: HP 67 Black and HP 67 Tri-color. Other region columns on the same table print 123, 305, or 805 instead."),
             ("Does this series list a high yield 67XL on HP's table?",
-             "The DeskJet 1200 Series section we extracted lists 67 Black and 67 Tri-color for the US column. Open a model page and the HP 67 cartridge page for the full family, including any high yield rows HP prints elsewhere."),
+             "The DeskJet 1200 Series section we extracted lists 67 Black and 67 Tri-color for the US column. The table on this page shows those rows. The HP 67 cartridge page lists the rest of that family, including high yield rows HP prints for other models."),
         ]
         compare = [
-            'Open a model: <a href="/printers/hp/deskjet-1210/">DeskJet 1210</a>, <a href="/printers/hp/deskjet-1212/">1212</a>, or <a href="/printers/hp/deskjet-1255/">1255</a>.',
+            'Models in this section: DeskJet 1210, DeskJet 1212, and DeskJet 1255.',
             'Check the cartridge: <a href="/cartridges/hp-67/">HP 67 printers</a>.',
             'Compare another DeskJet hub: <a href="/printers/hp/deskjet-f4100/">DeskJet F4100 All-in-One</a>.',
             'Region confusion? <a href="/guides/hp-cartridge-numbers-by-region/">HP numbers by country</a>.',
@@ -683,14 +724,14 @@ def series_enrichment(s, members, nums):
             '<a href="/cartridges/hp-57/">57</a> and <a href="/cartridges/hp-22/">22</a> Tri-color, and '
             '<a href="/cartridges/hp-58/">58</a> Photo.</p>'
             "<p>Two black numbers and two tri-color numbers on one printer section means HP prints more than one "
-            "official option per color. The model page table lists each row. It does not tell you to install every "
+            "official option per color. The table on this page lists each row. It does not tell you to install every "
             "number at once. Confirm the number on the cartridge you have, then on HP's page.</p>"
             "<p>This is not the DeskJet 1200 Series. That newer hub uses family "
             '<a href="/cartridges/hp-67/">67</a> on its US column and has a multi-region table. '
             "F4100 keeps the older 21 / 54 / 57 / 22 / 58 set and has no region columns in the extract we use.</p>"
             "<h2>How to match your F41xx label</h2>"
-            "<p>Read the full model on the front of the printer (for example F4180 or F4194), then open that model card below. "
-            "The series name F4100 alone is the hub. The supply table lives on the model page.</p>"
+            "<p>Read the full model on the front of the printer (for example F4180 or F4194), then match that name in the list on this page. "
+            "The supply table is on this page.</p>"
         )
         faqs_extra = [
             ("Why are there two black numbers and two tri-color numbers?",
@@ -699,7 +740,7 @@ def series_enrichment(s, members, nums):
              "No. The DeskJet 1200 Series US column lists HP 67. The F4100 section lists 21, 54, 57, 22, and 58. Open the hub that matches the name on your printer."),
         ]
         compare = [
-            'Pick the exact F41xx model in the cards below, or start at <a href="/printers/hp/deskjet-f4180/">DeskJet F4180</a>.',
+            'Match the F41xx name in the list on this page, for example F4180.',
             'Check a number: <a href="/cartridges/hp-21/">HP 21</a>, <a href="/cartridges/hp-54/">54</a>, <a href="/cartridges/hp-22/">22</a>, <a href="/cartridges/hp-57/">57</a>, or <a href="/cartridges/hp-58/">58</a>.',
             'Compare a newer DeskJet hub: <a href="/printers/hp/deskjet-1200/">DeskJet 1200 Series</a> (HP 67).',
             'Not sure it is ink? <a href="/guides/ink-toner-or-bottle/">Ink, toner, or bottle?</a>.',
@@ -719,7 +760,7 @@ def series_enrichment(s, members, nums):
             '<a href="/printers/hp/deskjet-2710/">2710</a> through the '
             '<a href="/printers/hp/deskjet-2755e/">2755e</a>. On the North America column, every model lists the same four rows: '
             '<a href="/cartridges/hp-67/">67 and 67XL</a> black, and 67 and 67XL tri-color. '
-            "The model pages repeat that table. They do not each have a different yield, so the page counts live here and in the "
+            "The models share the table on this page. They do not each have a different yield, so the page counts live here and in the "
             '<a href="/guides/xl-vs-standard-cartridges/">XL and standard yield guide</a>, not copied onto every model.</p>'
             "<p>HP's own cartridge specifications, opened " + CHECKED_1121_H + ", print the approximate yields. "
             "67 black (3YM56AN) is about 120 pages and 67XL black (3YM57AN) is about 240. "
@@ -735,12 +776,12 @@ def series_enrichment(s, members, nums):
             ("What page yield does HP print for the ink on the DeskJet 2700 series?",
              "HP's cartridge specifications, checked 21 Nov 2026, say about 120 pages for 67 black, about 240 for 67XL black, about 100 for 67 tri-color, and about 200 for 67XL tri-color. The footnotes say the test printer was the ENVY 6000 series, not this DeskJet, and that the figure is an approximate average."),
             ("Do the twelve models use different cartridges?",
-             "Not on HP's North America column for this section. 2710, 2720, 2721, 2722, 2723, 2724, 2732, 2742e, 2752, 2752e, 2755, and 2755e all list 67 and 67XL black and tri-color. Open the model only to match the name on the printer."),
+             "Not on HP's North America column for this section. 2710, 2720, 2721, 2722, 2723, 2724, 2732, 2742e, 2752, 2752e, 2755, and 2755e all list 67 and 67XL black and tri-color. Match the name on the printer to the list on this page."),
         ]
         compare = [
             'Open the number: <a href="/cartridges/hp-67/">HP 67 and 67XL</a>.',
             'Read the four-brand comparison: <a href="/guides/xl-vs-standard-cartridges/">XL vs standard page yields</a>.',
-            'Match the name on the front, for example <a href="/printers/hp/deskjet-2755e/">DeskJet 2755e</a>.',
+            'Match the name on the front, for example DeskJet 2755e.',
             'A different DeskJet family: <a href="/printers/hp/deskjet-1200/">DeskJet 1200 Series</a>, which lists 67 and not 67XL on the US column we extracted.',
         ]
         reads = with_thumbs([
@@ -752,21 +793,233 @@ def series_enrichment(s, members, nums):
         return extra, faqs_extra, compare, reads, CHECKED_1121
     return "", [], [], [], None
 
+def supply_signature(p):
+    groups = []
+    for g in p["groups"]:
+        supplies = tuple((r["sku"], r["color"], r["capacity"], r.get("yield_text") or "") for r in g["supplies"])
+        regions = tuple((clean(r.get("region") or ""), clean(r.get("text") or "")) for r in (g.get("regions") or []))
+        groups.append((g.get("label") or "", supplies, regions))
+    return (p["medium"], tuple(groups))
+
+def group_members(members):
+    from collections import defaultdict
+    buckets = defaultdict(list)
+    for p in members:
+        buckets[supply_signature(p)].append(p)
+    groups = list(buckets.values())
+    for g in groups:
+        g.sort(key=lambda p: p["slug"])
+    groups.sort(key=lambda ps: (-len(ps), ps[0]["slug"]))
+    return groups
+
+def has_size_variant(p):
+    by_color = {}
+    for g in p["groups"]:
+        for r in g["supplies"]:
+            by_color.setdefault(r["color"], set()).add(r["capacity"])
+    return any(len(caps) > 1 for caps in by_color.values())
+
+def sku_phrase(p):
+    skus = []
+    for g in p["groups"]:
+        for r in g["supplies"]:
+            if r["sku"] not in skus:
+                skus.append(r["sku"])
+    return ", ".join(skus[:10])
+
+def note_html(members):
+    from collections import defaultdict
+    groups = defaultdict(list)
+    for p in members:
+        groups[tuple(p.get("notes") or [])].append(p["name"])
+    groups = {k: v for k, v in groups.items() if any(x.strip() for x in k)}
+    if not groups:
+        return ""
+    if len(groups) == 1 and len(next(iter(groups.values()))) == len(members):
+        notes = next(iter(groups))
+        body = "".join("<p>" + E(n) + "</p>" for n in notes)
+        if len(members) > 1 and any("this model" in n.lower() for n in notes):
+            body = "<p>The note below is the same for each model in this list.</p>" + body
+        return body
+    bits = ["<h2>Notes that apply to some models</h2>"]
+    for notes, names in groups.items():
+        bits.append("<p><strong>" + E(", ".join(names)) + ".</strong> " + " ".join(E(n) for n in notes) + "</p>")
+    return "".join(bits)
+
+def source_by_model_html(members):
+    from collections import defaultdict
+    groups = defaultdict(list)
+    for p in members:
+        groups[tuple(p["sources"])].append(p["name"])
+    if len(groups) <= 1:
+        return ""
+    bits = ["<h2>Sources by model</h2>"]
+    for srcs, names in groups.items():
+        bits.append("<p>" + E(", ".join(names)) + " checked against " + E("; ".join(t for t, _u in srcs)) + ".</p>")
+    return "".join(bits)
+
+def instant_ink_html(slug):
+    # Only series named on HP's Instant Ink FAQ when that page was checked 20 Nov 2026.
+    # Do not extend the claim to models the FAQ line did not name.
+    text = {
+        "officejet-pro-9010-9012-and-premier": (
+            "HP Instant Ink is separate from this cartridge list. Checked " + CHECKED_1120_H
+            + ", the HP Instant Ink FAQ included the OfficeJet Pro 9010 series on its eligible model list. "
+            "Eligibility is that HP list. The numbers in the table come from HP's compatibility document, "
+            "which is what you match if you are not printing on the subscription."
+        ),
+        "deskjet-2700": (
+            "HP Instant Ink is separate from this cartridge list. Checked " + CHECKED_1120_H
+            + ", the HP Instant Ink FAQ included the DeskJet 2750e series. This section includes the DeskJet 2755e. "
+            "The recorded line does not name every model on this page. Eligibility is that HP list. "
+            "The numbers in the table come from HP's compatibility document."
+        ),
+        "envy-6000-series": (
+            "HP Instant Ink is separate from this cartridge list. Checked " + CHECKED_1120_H
+            + ", the HP Instant Ink FAQ included the ENVY 6050e series. This section includes the ENVY 6055e. "
+            "The cartridge table names the ENVY 6000 series and does not print the 6055e model string. "
+            "Eligibility is that HP list. The numbers in the table come from HP's compatibility document."
+        ),
+    }.get(slug)
+    if not text:
+        return ""
+    return "<h2>HP Instant Ink</h2><p>" + text + ' <a href="/guides/hp-instant-ink/">How HP Instant Ink counts a page</a>.</p>'
+
+def list_word(medium):
+    return {"ink cartridges": "cartridge list", "toner": "toner list", "ink bottles": "bottle list"}[medium]
+
+def shared_bucket_html(s, bucket, only):
+    rep = bucket[0]
+    names = "".join('<li id="' + E(p["slug"]) + '">' + E(p["name"]) + "</li>" for p in bucket)
+    heading = "Models on this list" if only else "Models that list " + sku_phrase(rep)
+    blocks = []
+    src = rep["sources"][0][1]
+    for g in rep["groups"]:
+        if g.get("label") and len(rep["groups"]) > 1:
+            blocks.append("<h3>" + E(g["label"]) + "</h3>")
+        blocks.append(supply_table(g["supplies"], src))
+        # DeskJet 1200 already prints its region table in the series note below.
+        if not (s["brand"] == "hp" and s["slug"] == "deskjet-1200"):
+            blocks.append(region_table(g.get("regions") or []))
+    intro = ""
+    if only:
+        intro = (
+            "<p>These " + str(len(bucket)) + " models share one " + list_word(rep["medium"])
+            + " on the manufacturer pages checked " + TODAY_H
+            + ". The table is that list. Match the name on your printer to a name below, then match the number on the box.</p>"
+        )
+    return (
+        "<h2>" + E(heading) + "</h2>" + intro + note_html(bucket)
+        + '<ul class="cols">' + names + "</ul>" + "".join(blocks) + source_by_model_html(bucket)
+    )
+
+def family_title(s, members):
+    medium = members[0]["medium"]
+    name = s["name"]
+    short = squeeze_name(name)
+    if medium == "toner":
+        options = [short + " toner: which fits", "Which toner fits " + short, name + " toner: which fits"]
+    elif medium == "ink bottles":
+        options = [short + " bottles: which fit", "Which bottles fit " + short, name + " bottles: which fit"]
+    else:
+        options = [short + " ink: which cartridges fit", "Which ink fits " + short, name + " ink: which cartridges fit"]
+    options.append(series_title(name))
+    cleaned = []
+    for o in options:
+        o = re.sub(r"\s+", " ", o).strip()
+        if o and o not in cleaned:
+            cleaned.append(o)
+    for o in cleaned:
+        if len(o) <= 59 and o not in USED_TITLES:
+            return o
+    raise SystemExit("no family title for " + name)
+
+def assign_canon(printers, series):
+    """Map every model to one public URL. Identical supply lists redirect to the series page."""
+    global CANON, REDIRECTS
+    CANON = {}
+    REDIRECTS = []
+    by = {(p["brand"], p["slug"]): p for p in printers}
+    for s in series.values():
+        members = [by[(s["brand"], m)] for m in s["members"]]
+        if len(members) == 1:
+            s["consolidate"] = "solo"
+            p = members[0]
+            model = "/printers/" + p["brand"] + "/" + p["slug"] + "/"
+            CANON[(p["brand"], p["slug"])] = model
+            hub = "/printers/" + s["brand"] + "/" + s["slug"] + "/"
+            if not s.get("skip_page") and hub != model:
+                REDIRECTS.append((hub, model))
+            continue
+        groups = group_members(members)
+        s["consolidate"] = "family" if any(len(g) >= 2 for g in groups) else "links"
+        hub = "/printers/" + s["brand"] + "/" + s["slug"] + "/"
+        for g in groups:
+            if len(g) >= 2:
+                for p in g:
+                    model = "/printers/" + p["brand"] + "/" + p["slug"] + "/"
+                    if model == hub:
+                        raise SystemExit("model path equals series path " + model)
+                    CANON[(p["brand"], p["slug"])] = hub
+                    REDIRECTS.append((model, hub))
+            else:
+                p = g[0]
+                model = "/printers/" + p["brand"] + "/" + p["slug"] + "/"
+                if model == hub:
+                    raise SystemExit("unique model collides with series " + model)
+                CANON[(p["brand"], p["slug"])] = model
+    # A printer filed outside a series record, such as the LaserJet Pro M428, keeps its own page.
+    for p in printers:
+        if (p["brand"], p["slug"]) not in CANON:
+            CANON[(p["brand"], p["slug"])] = "/printers/" + p["brand"] + "/" + p["slug"] + "/"
+    canon_paths = set(CANON.values())
+    seen_src = set()
+    for src, dest in REDIRECTS:
+        if src in seen_src or src == dest:
+            raise SystemExit("bad redirect " + src)
+        if src in canon_paths:
+            raise SystemExit("redirect source is public " + src)
+        if dest not in canon_paths:
+            raise SystemExit("redirect target is not public " + dest)
+        seen_src.add(src)
+
+def archive_solo_hub(s):
+    if s.get("skip_page"):
+        return
+    hub = "/printers/" + s["brand"] + "/" + s["slug"] + "/"
+    dest = CANON[(s["brand"], s["members"][0])]
+    if hub == dest:
+        return
+    member = next(p for p in ALL if p["brand"] == s["brand"] and p["slug"] == s["members"][0])
+    info = s.get("info") or ""
+    body = (
+        "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Retired hub</title>"
+        "<meta name=\"robots\" content=\"noindex, follow\"></head><body>"
+        "<p>Retired copy. This series hub only repeated one model. The public address redirects to "
+        '<a href="' + dest + '">' + E(member["name"]) + "</a>.</p>"
+        + ("<p>" + E(info) + "</p>" if info else "")
+        + "</body></html>"
+    )
+    write_retired(hub, body)
+
 def series_page(s):
+    if s.get("consolidate") == "solo":
+        archive_solo_hub(s)
+        return
     if s.get("skip_page"):
         return
     path = f'/printers/{s["brand"]}/{s["slug"]}/'
     members = [next(p for p in ALL if p["brand"] == s["brand"] and p["slug"] == m) for m in s["members"]]
+    family = s.get("consolidate") == "family"
     items = "".join('<li class="card"><h2><a href="/printers/' + s["brand"] + "/" + p["slug"] + '/">' + E(p["name"]) + "</a></h2><p>" + E(", ".join(r["sku"] for g in p["groups"] for r in g["supplies"][:6])) + "</p></li>" for p in members)
     info = "<p>" + E(s["info"]) + "</p>" if s.get("info") else ""
-    desc = s["name"] + ": " + str(len(members)) + " models and the cartridge numbers the manufacturer lists for them."
     srcs, seen = [], set()
     for p in members:
         for t, u in p["sources"]:
             if u not in seen:
                 seen.add(u)
                 srcs.append((t, u))
-            if len(srcs) >= 4:
+            if not family and len(srcs) >= 4:
                 break
     fam_seen, fam_items = [], []
     nums = []
@@ -782,18 +1035,41 @@ def series_page(s):
     cart_html = ""
     if fam_items:
         cart_html = "<h2>Numbers in this series</h2><p>Open a number to see every printer the manufacturer lists for it.</p><ul class=\"cols\">" + "".join(fam_items) + "</ul>"
-    sigs = {tuple(sorted((r["sku"], r["color"], r["capacity"]) for g in p["groups"] for r in g["supplies"])) for p in members}
     shown = ", ".join(nums[:12])
-    if len(sigs) == 1:
-        share = "On the manufacturer lists checked " + TODAY_H + ", every model linked here shows the same numbers: " + shown + "."
-        if len(nums) > 12:
-            share += " The model pages list the rest."
+    if family:
+        groups = group_members(members)
+        clusters = [g for g in groups if len(g) >= 2]
+        uniques = [g[0] for g in groups if len(g) == 1]
+        one_list = len(clusters) == 1 and not uniques
+        if one_list:
+            share = "On the manufacturer lists checked " + TODAY_H + ", every model named here shows the same numbers: " + shown + "."
+            if len(nums) > 12:
+                share += " The table lists the rest."
+        else:
+            share = "The models named here do not all show the same numbers on the manufacturer lists checked " + TODAY_H + ". Use the list that matches the name on your printer."
     else:
-        share = "The models linked here do not all show the same numbers on the manufacturer lists checked " + TODAY_H + ". Open the model that matches the name on your printer."
-    faqs = [
-        ("Which model should I open?", "Match the name on the front of the printer to one of the " + str(len(members)) + " models below. The model page has the supply table."),
-        ("Do these models use the same numbers?", share),
-    ]
+        sigs = {tuple(sorted((r["sku"], r["color"], r["capacity"]) for g in p["groups"] for r in g["supplies"])) for p in members}
+        if len(sigs) == 1:
+            share = "On the manufacturer lists checked " + TODAY_H + ", every model linked here shows the same numbers: " + shown + "."
+            if len(nums) > 12:
+                share += " The model pages list the rest."
+        else:
+            share = "The models linked here do not all show the same numbers on the manufacturer lists checked " + TODAY_H + ". Open the model that matches the name on your printer."
+    if family:
+        if one_list:
+            which = "Match the name on the front of the printer to one of the " + str(len(members)) + " models on this page. They share the table on this page."
+        else:
+            which = "Match the name on the front of the printer to one of the " + str(len(members)) + " models on this page. Models that share a list use the table here. A model with a different list has its own page."
+        faqs = [
+            ("Which model should I open?", which),
+            ("Do these models use the same numbers?", share),
+        ]
+        faqs.extend(find_faqs(s["brand"], members[0]["medium"]))
+    else:
+        faqs = [
+            ("Which model should I open?", "Match the name on the front of the printer to one of the " + str(len(members)) + " models below. The model page has the supply table."),
+            ("Do these models use the same numbers?", share),
+        ]
     extra_html, faqs_extra, compare_lines, reads, enrich_pub = series_enrichment(s, members, nums)
     faqs.extend(faqs_extra)
     compare = compare_box_html("Check another model or number", compare_lines) if compare_lines else ""
@@ -813,10 +1089,44 @@ def series_page(s):
         verified = CHECKED_1121_H
     else:
         verified = PUBLISHED_TODAY_H if enrich_pub else TODAY_H
+    if family:
+        parts = []
+        if one_list:
+            parts.append(shared_bucket_html(s, clusters[0], True))
+            answer = "<strong>Official numbers:</strong> " + E(", ".join(nums[:12])) + "."
+            desc = squeeze_name(s["name"]) + " uses " + ", ".join(nums[:6]) + ". Checked " + TODAY_H + "."
+        else:
+            if uniques:
+                parts.append("<p>Some models in this series share a list and some do not. Each shared list is printed once. A model with a different list has its own page.</p>")
+            else:
+                parts.append("<p>This series has more than one supply list. Each list is printed once, with the models that use it.</p>")
+            for g in clusters:
+                parts.append(shared_bucket_html(s, g, False))
+            answer = "Match the name on your printer. Shared lists are on this page. A model with a different list is linked."
+            desc = squeeze_name(s["name"]) + ". Not every model shares one list. Checked " + TODAY_H + "."
+        if uniques:
+            links = "".join('<li><a href="' + CANON[(p["brand"], p["slug"])] + '">' + E(p["name"]) + "</a></li>" for p in uniques)
+            parts.append("<h2>Models with a different list</h2><p>These models are in the same manufacturer section, and the list is not the one above.</p><ul class=\"cols\">" + links + "</ul>")
+        if any(has_size_variant(g[0]) for g in clusters):
+            parts.append("<p>Where the table shows more than one size for a color, the manufacturer lists each size. A page count is filled in only when that source prints one.</p>")
+        parts.append("<p>Separate model addresses that repeat a list were combined onto this page on " + CONSOLIDATED_H + ". The supply numbers were not rechecked that day.</p>")
+        parts.append(instant_ink_html(s["slug"]))
+        lookup = "".join(parts)
+        if not published_ld:
+            published_ld = TODAY
+        modified_ld = CONSOLIDATED
+        title = family_title(s, members)
+        main_html = info + lookup
+    else:
+        answer = "This series hub links every model we list from the manufacturer's compatibility pages. Open a model for the full table."
+        desc = s["name"] + ": " + str(len(members)) + " models and the cartridge numbers the manufacturer lists for them."
+        title = series_title(s["name"])
+        main_html = info + '<ul class="cards">' + items + "</ul>"
+        lookup = ""
     body = f'''<article class="prose wide"><h1>{E(s["name"])}</h1>
 <p class="sub">By {BRAND} · Last verified {verified}</p>
-<div class="answer"><p>This series hub links every model we list from the manufacturer's compatibility pages. Open a model for the full table.</p></div>
-{info}<ul class="cards">{items}</ul>
+<div class="answer"><p>{answer}</p></div>
+{main_html}
 {extra_html}
 {cart_html}
 {compare}
@@ -825,7 +1135,7 @@ def series_page(s):
 {sources_html(srcs)}
 {end_reads}
 <p><a href="/printers/{s["brand"]}/">All {E(BRANDS[s["brand"]])} models</a> · <a href="/guides/find-the-model-number/">How to find the model number</a>{extra_nav}</p></article>'''
-    write(path, page(path, series_title(s["name"]), desc, body, [article_ld(s["name"], path, published_ld, modified=modified_ld), faq_ld(faqs)],
+    write(path, page(path, title, desc, body, [article_ld(s["name"], path, published_ld, modified=modified_ld), faq_ld(faqs)],
                      [("/", "Home"), ("/printers/", "Printers"), ("/printers/" + s["brand"] + "/", BRANDS[s["brand"]]), (path, s["name"])], lastmod=modified_ld or pub))
 
 def _with_yield(rows, yields):
@@ -1089,32 +1399,31 @@ def related_cartridge_html(f):
 
 def brand_page(brand, printers, series):
     path = "/printers/" + brand + "/"
-    hubs = [s for s in series.values() if s["brand"] == brand and not s.get("skip_page")]
-    cards = "".join('<li class="card"><h2><a href="/printers/' + brand + "/" + s["slug"] + '/">' + E(s["name"]) + "</a></h2><p>" + str(len(s["members"])) + " models</p></li>" for s in hubs)
-    lone = []
+    cards = []
     for s in series.values():
-        if s["brand"] != brand or not s.get("skip_page"):
+        if s["brand"] != brand:
             continue
-        p = next(x for x in printers if x["brand"] == brand and x["slug"] == s["members"][0])
-        lone.append('<li><a href="/printers/' + brand + "/" + p["slug"] + '/">' + E(p["name"]) + "</a></li>")
+        if s.get("consolidate") == "solo":
+            href = CANON[(s["brand"], s["members"][0])]
+        else:
+            href = "/printers/" + brand + "/" + s["slug"] + "/"
+        cards.append('<li class="card"><h2><a href="' + href + '">' + E(s["name"]) + "</a></h2><p>" + str(len(s["members"])) + (" model" if len(s["members"]) == 1 else " models") + "</p></li>")
     n = sum(1 for p in printers if p["brand"] == brand)
     faqs = [
-        ("Which " + BRANDS[brand] + " model should I open?", "Match the name on the front of the printer to one of the " + str(n) + " models. A series hub lists the models taken from that section of the manufacturer pages."),
-        ("Which cartridge number should I use?", "Open the model page and read the table. The numbers are the ones " + BRANDS[brand] + " prints, last checked " + TODAY_H + ". We do not copy a store's compatible ink chart."),
+        ("Which " + BRANDS[brand] + " model should I open?", "Match the name on the front of the printer to one of the " + str(n) + " models. A series page holds the shared supply list. A model with a different list has its own page."),
+        ("Which cartridge number should I use?", "Open the series or the model and read the table. The numbers are the ones " + BRANDS[brand] + " prints, last checked " + TODAY_H + ". We do not copy a store's compatible ink chart."),
     ]
     extra_links = []
     if brand == "hp":
         extra_links.append('<a href="/guides/hp-cartridge-numbers-by-region/">Why the number changes by country</a>')
     extra_nav = "".join(" · " + l for l in extra_links)
-    pub = PUBLISHED if extra_links else None
     body = f'''<h1>{E(BRANDS[brand])} ink and toner</h1>
-<p class="answer">Models and series taken from {E(BRANDS[brand])}'s own compatibility pages. Open a series, or jump to a single model.</p>
-<ul class="cards">{cards}</ul>
-{("<h2>Single models</h2><ul class=\"cols\">" + "".join(lone) + "</ul>") if lone else ""}
+<p class="answer">Models taken from {E(BRANDS[brand])}'s own compatibility pages. A series with one shared list is one page. A single model opens on its own page.</p>
+<ul class="cards">{"".join(cards)}</ul>
 <p><a href="/printers/">All printers</a> · <a href="/cartridges/">All cartridges</a> · <a href="/guides/find-the-model-number/">How to find the model number</a>{extra_nav}</p>
 {faq_html(faqs)}'''
     write(path, page(path, BRANDS[brand] + " printer ink and toner | " + BRAND, "Which cartridges, toner, or bottles " + BRANDS[brand] + " lists for " + str(n) + " printer models.", body, [faq_ld(faqs)],
-                     [("/", "Home"), ("/printers/", "Printers"), (path, BRANDS[brand])], lastmod=pub))
+                     [("/", "Home"), ("/printers/", "Printers"), (path, BRANDS[brand])], lastmod=CONSOLIDATED))
 
 def indexes(printers, series, fams):
     cards = []
@@ -1125,8 +1434,9 @@ def indexes(printers, series, fams):
         ("Which brand should I pick?", "Pick the brand printed on the printer. This page links HP, Canon, Epson, and Brother. The count under a brand is the number of models taken from that manufacturer's pages."),
         ("Which page should I open if I only know the cartridge number?", "Open the cartridge list and choose the number printed on the supply or the box."),
     ]
-    body = '<h1>Printers</h1><p class="answer">Pick a brand. Every model page cites the manufacturer page it was checked against on ' + TODAY_H + '.</p><ul class="cards">' + "".join(cards) + '</ul><p><a href="/cartridges/">Cartridges</a> · <a href="/guides/">Guides</a> · <a href="/guides/find-the-model-number/">How to find the model number</a> · <a href="/guides/ink-toner-or-bottle/">Ink cartridge, toner, or bottle?</a> · <a href="/guides/xl-vs-standard-cartridges/">XL and standard page yields</a> · <a href="/guides/hp-cartridge-numbers-by-region/">Why the cartridge number changes by country</a></p>' + faq_html(printer_faqs)
-    write("/printers/", page("/printers/", "Printer ink and toner by model | " + BRAND, "Find the cartridge, toner, or bottle for an HP, Canon, Epson, or Brother printer.", body, [faq_ld(printer_faqs)], [("/", "Home"), ("/printers/", "Printers")], lastmod=CHECKED_1121))
+    # Brand list only. Do not add crawlable filter addresses that repeat these cards.
+    body = '<h1>Printers</h1><p class="answer">Pick a brand. Every list cites the manufacturer page it was checked against on ' + TODAY_H + '. This page is only the brand list. It does not add addresses that reshuffle the same models.</p><ul class="cards">' + "".join(cards) + '</ul><p><a href="/cartridges/">Cartridges</a> · <a href="/guides/">Guides</a> · <a href="/guides/find-the-model-number/">How to find the model number</a> · <a href="/guides/ink-toner-or-bottle/">Ink cartridge, toner, or bottle?</a> · <a href="/guides/xl-vs-standard-cartridges/">XL and standard page yields</a> · <a href="/guides/hp-cartridge-numbers-by-region/">Why the cartridge number changes by country</a></p>' + faq_html(printer_faqs)
+    write("/printers/", page("/printers/", "Printer ink and toner by model | " + BRAND, "Find the cartridge, toner, or bottle for an HP, Canon, Epson, or Brother printer.", body, [faq_ld(printer_faqs)], [("/", "Home"), ("/printers/", "Printers")], lastmod=CONSOLIDATED))
     items = []
     for slug in sorted(fams):
         f = fams[slug]
@@ -1517,7 +1827,7 @@ def home(printers, fams):
         ("Are tank printers different?", "Yes. EcoTank and MegaTank models take ink bottles, not cartridges. Those pages say so in the first paragraph."),
     ]
     body = f'''<section class="hero"><h1>Which ink or toner fits your printer?</h1>
-<p class="answer">Search a printer model or a cartridge number. This guide repeats the lists HP, Canon, Epson, and Brother publish, and links the page each number came from. {len(printers)} printer pages, checked {TODAY_H}.</p>
+<p class="answer">Search a printer model or a cartridge number. This guide repeats the lists HP, Canon, Epson, and Brother publish, and links the page each number came from. {len(printers)} printer models, checked {TODAY_H}.</p>
 <form class="search" id="finder" role="search"><label for="q">Printer model or cartridge number</label><input id="q" name="q" type="search" placeholder="Try 2755e, 67, TR4720, TN760, ET-2800" autocomplete="off" enterkeyhint="search"></form>
 <ul id="search-results" hidden></ul>
 </section>
@@ -1525,7 +1835,7 @@ def home(printers, fams):
 <h2>Often looked up</h2><ul class="cols">{links}</ul>
 <h2>How to read the numbers</h2><p>The model number is on the printer. The cartridge, toner, or bottle number is on the box. <a href="/guides/find-the-model-number/">How to find both</a>. Not sure which supply type your printer takes? <a href="/guides/ink-toner-or-bottle/">Ink cartridge, toner, or bottle?</a> Numbers change by country, and a high yield pack is not a different color. <a href="/guides/hp-cartridge-numbers-by-region/">Why some HP numbers differ by country</a>. A high yield pack is not a different color. <a href="/guides/xl-vs-standard-cartridges/">XL and standard page yields</a> puts the published counts side by side. Enrolled in HP Instant Ink? <a href="/guides/hp-instant-ink/">How the plans count a page, and what cancel does to the cartridges</a>. <a href="/methodology/">How we check a page</a>.</p>
 {faq_html(faqs)}'''
-    write("/", page("/", "Which Ink Fits: printer ink and toner by model", "Which cartridge, toner, or ink bottle fits your HP, Canon, Epson, or Brother printer, from the manufacturer lists.", body, [faq_ld(faqs)], lastmod=CHECKED_1120))
+    write("/", page("/", "Which Ink Fits: printer ink and toner by model", "Which cartridge, toner, or ink bottle fits your HP, Canon, Epson, or Brother printer, from the manufacturer lists.", body, [faq_ld(faqs)], lastmod=CONSOLIDATED))
 
 def simple(path, title, desc, h1, inner, crumb=None, legal=False, lastmod=None, published=None):
     body = '<article class="prose"><h1>' + E(h1) + "</h1>" + inner + "</article>"
@@ -1544,8 +1854,9 @@ def legal_pages():
 <p>Last verified {TODAY_H}.</p>
 <h2>What we use</h2><p>HP's support document <a href="{HP_URL}" rel="nofollow noopener">Which cartridges work with my HP printer?</a>, plus the HP toner page for the LaserJet Pro M428 and the HP Canada page for the ENVY 6055e. Canon shop and Knowledge Base pages. Epson product, ink, and FAQ pages. Brother product pages for TN760, the DR730 bundle, LC406, and the MFC-J4335DW.</p>
 <h2>What we leave out</h2><p>We do not copy a store's compatible ink chart. We do not list a third party number. If a cell on HP's table is ambiguous, that section is skipped. If two HP sections disagree about one model, the page shows both and says so. Page yield is blank when the source does not print one. HP's other region columns are quoted, and they do not yet have their own cartridge pages.</p>
+<h2>One list, one page</h2><p>When several models share one cartridge list, this site keeps one series page and redirects the old model addresses to it. A model whose list is different keeps its own page. Those redirects were set on {CONSOLIDATED_H}. The dates on the lists are still the day the manufacturer page was checked.</p>
 <h2>Yields and prices</h2><p>Checked {CHECKED_1121_H}. A yield guide quotes the cartridge specification that prints the page count. It does not turn a monthly plan, a printer price, or a $0.00 display into a cost per page. If two maker pages disagree, the guide says so and does not pick a winner.</p>
-<h2>Dates</h2><p>The date on a page is the day we checked the source, not a refreshed stamp. We change it when the numbers change.</p>''', lastmod=CHECKED_1121, published=TODAY)
+<h2>Dates</h2><p>The date on a page is the day we checked the source, not a refreshed stamp. We change it when the numbers change.</p>''', lastmod=CONSOLIDATED, published=TODAY)
     simple("/image-policy/", "Image policy | " + BRAND, "How Which Ink Fits handles images, logos, and diagrams.", "Image policy", f'''
 <p>Last updated {CHECKED_1121_H}.</p>
 <p>The mark in the header is our own drawing of an ink drop, and that image links to this page. We do not display HP, Canon, Epson, or Brother logos, and we do not use their product photos.</p>
@@ -1600,11 +1911,15 @@ def search_index(printers, series, fams):
         for g in p["groups"]:
             for r in g["supplies"]:
                 keys += slugify(r["sku"])
-        rows.append({"n": p["name"], "u": "/printers/" + p["brand"] + "/" + p["slug"] + "/", "t": "Printer", "k": re.sub(r"[^a-z0-9]+", "", keys)})
+        rows.append({"n": p["name"], "u": CANON[(p["brand"], p["slug"])], "t": "Printer", "k": re.sub(r"[^a-z0-9]+", "", keys)})
     for s in series.values():
-        if s.get("skip_page"):
+        if s.get("consolidate") == "solo":
+            dest = CANON[(s["brand"], s["members"][0])]
+        elif s.get("skip_page"):
             continue
-        rows.append({"n": s["name"], "u": "/printers/" + s["brand"] + "/" + s["slug"] + "/", "t": "Series", "k": re.sub(r"[^a-z0-9]+", "", slugify(s["name"] + s["slug"]))})
+        else:
+            dest = "/printers/" + s["brand"] + "/" + s["slug"] + "/"
+        rows.append({"n": s["name"], "u": dest, "t": "Series", "k": re.sub(r"[^a-z0-9]+", "", slugify(s["name"] + s["slug"]))})
     for slug, f in fams.items():
         nice = BRANDS[f["brand"]] + " " + slug.split("-", 1)[1].upper()
         rows.append({"n": nice, "u": "/cartridges/" + slug + "/", "t": "Cartridge", "k": re.sub(r"[^a-z0-9]+", "", slug)})
@@ -1648,16 +1963,45 @@ def images():
     svg = LOGO.replace('width="34" height="34" ', 'xmlns="http://www.w3.org/2000/svg" ').replace(' aria-hidden="true" focusable="false"', "")
     open(os.path.join(ROOT, "favicon.svg"), "w", encoding="utf-8").write(svg)
 
+def write_redirects():
+    lines = [
+        "# Generated by _build/build.py. Identical printer models redirect to one series page.",
+        "# Do not add filter addresses here.",
+    ]
+    seen = set()
+    for src, dest in sorted(REDIRECTS):
+        dest_out = dest if dest.endswith("/") else dest + "/"
+        for form in (src.rstrip("/"), src if src.endswith("/") else src + "/"):
+            key = (form, dest_out)
+            if key in seen:
+                continue
+            seen.add(key)
+            lines.append(form + " " + dest_out + " 301")
+    note_dir = os.path.join(ROOT, "_build", "retired")
+    os.makedirs(note_dir, exist_ok=True)
+    open(os.path.join(note_dir, "README.txt"), "w", encoding="utf-8").write(
+        "Retired copies of printer pages whose public URLs redirect.\n"
+        "This folder is not part of the site. The publish step excludes _build.\n"
+        "Live redirects are in /_redirects at the site root.\n"
+    )
+    open(os.path.join(ROOT, "_redirects"), "w", encoding="utf-8").write("\n".join(lines) + "\n")
+
 def extras(printers, series, fams):
     open(os.path.join(ROOT, "CNAME"), "w").write("whichinkfits.com\n")
     open(os.path.join(ROOT, INDEXNOW_KEY + ".txt"), "w").write(INDEXNOW_KEY + "\n")
     open(os.path.join(ROOT, "ads.txt"), "w").write("")  # AdSense detached 21 Nov 2026 until the account is approved (see seo-central/site-seo-rules.md). Do not re-add.
     bots = ["*", "Googlebot", "Bingbot", "Mediapartners-Google", "OAI-SearchBot", "ChatGPT-User", "GPTBot", "PerplexityBot", "Perplexity-User", "ClaudeBot", "Claude-SearchBot", "Claude-User", "Google-Extended", "Applebot", "Applebot-Extended", "DuckAssistBot", "Amazonbot", "CCBot", "Bytespider"]
-    open(os.path.join(ROOT, "robots.txt"), "w").write("".join("User-agent: " + b + "\nAllow: /\n\n" for b in bots) + "Sitemap: " + BASE + "sitemap.xml\n")
+    open(os.path.join(ROOT, "robots.txt"), "w").write("".join("User-agent: " + b + "\nAllow: /\nDisallow: /_build/\n\n" for b in bots) + "Sitemap: " + BASE + "sitemap.xml\n")
     open(os.path.join(ROOT, "sitemap.xml"), "w").write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join("<url><loc>" + url(p) + "</loc><lastmod>" + m + "</lastmod></url>\n" for p, m in PAGES) + "</urlset>\n")
+    write_redirects()
     lines = ["# " + BRAND, "", "> Which Ink Fits (whichinkfits.com) lists the ink, toner, and bottle numbers HP, Canon, Epson, and Brother publish for a printer model, and the printers a number fits. Checked " + TODAY_H + ".", "", "Independent. Not affiliated with any printer maker. Confirm the number on the manufacturer page.", "", "## Guides", f"- [Find the model number]({url('/guides/find-the-model-number/')})", f"- [Ink cartridge, toner, or bottle?]({url('/guides/ink-toner-or-bottle/')})", f"- [Why HP cartridge numbers differ outside the US]({url('/guides/hp-cartridge-numbers-by-region/')})", f"- [How HP Instant Ink counts a page]({url('/guides/hp-instant-ink/')})", f"- [XL vs standard page yields]({url('/guides/xl-vs-standard-cartridges/')})", f"- [Sources and methods]({url('/methodology/')})", "", "## Printers"]
     for p in printers:
-        lines.append(f"- [{p['name']}]({url('/printers/' + p['brand'] + '/' + p['slug'] + '/')})")
+        dest = CANON[(p["brand"], p["slug"])]
+        own = "/printers/" + p["brand"] + "/" + p["slug"] + "/"
+        if dest == own:
+            lines.append("- [" + p["name"] + "](" + url(dest) + ")")
+        else:
+            lines.append("- " + p["name"] + ": " + url(dest))
     lines.append("")
     lines.append("## Cartridges")
     for slug in sorted(fams):
@@ -1677,10 +2021,17 @@ def clean_output():
         if os.path.isfile(fp):
             os.remove(fp)
 
+def clear_retired():
+    p = os.path.join(ROOT, "_build", "retired")
+    if os.path.isdir(p):
+        shutil.rmtree(p)
+
 if __name__ == "__main__":
     clean_output()
+    clear_retired()
     printers, series = assemble()
     ALL = printers
+    assign_canon(printers, series)
     fams = family_pages(printers)
     FAMS = fams
     for p in printers:
@@ -1704,4 +2055,4 @@ if __name__ == "__main__":
     not_found()
     search_index(printers, series, fams)
     extras(printers, series, fams)
-    print(len(PAGES), "sitemap urls", len(printers), "printers", len(fams), "cartridge pages", "LAUNCH" if LAUNCH else "NOINDEX")
+    print(len(PAGES), "sitemap urls", len(printers), "printers", len(fams), "cartridge pages", len(REDIRECTS), "redirects", "LAUNCH" if LAUNCH else "NOINDEX")
