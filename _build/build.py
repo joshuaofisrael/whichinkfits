@@ -2,7 +2,7 @@
 """Which Ink Fits static site.
 
   python3 _build/build.py           # noindex on every page (domain not live)
-  python3 _build/build.py --launch  # indexable, Cloudflare beacon, GA4 after consent
+  python3 _build/build.py --launch  # indexable, Cloudflare beacon, GA4 Consent Mode v2
 Then: python3 _build/check.py [--launch] && python3 _build/legal_gate.py check --no-queue
 
 Set GA4_ID before --launch. check.py --launch fails while GA4_ID is empty.
@@ -130,6 +130,13 @@ def analytics_markup():
     if not LAUNCH:
         return "", ""
     src = "https://www.googletagmanager.com/gtag/js?id=" + GA4_ID
+    # EEA (EU 27 plus IS, LI, NO), then GB and CH. Region default must be first.
+    regions = [
+        "AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR",
+        "HU", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK",
+        "SI", "ES", "SE", "IS", "LI", "NO", "GB", "CH",
+    ]
+    region_js = ",".join("'" + code + "'" for code in regions)
     head = (
         "<script>\n"
         "window.dataLayer = window.dataLayer || [];\n"
@@ -139,36 +146,35 @@ def analytics_markup():
         "  'ad_user_data': 'denied',\n"
         "  'ad_personalization': 'denied',\n"
         "  'analytics_storage': 'denied',\n"
-        "  'functionality_storage': 'denied',\n"
-        "  'personalization_storage': 'denied',\n"
-        "  'security_storage': 'granted',\n"
+        "  'region': [" + region_js + "],\n"
         "  'wait_for_update': 500\n"
         "});\n"
+        "gtag('consent', 'default', {\n"
+        "  'ad_storage': 'denied',\n"
+        "  'ad_user_data': 'denied',\n"
+        "  'ad_personalization': 'denied',\n"
+        "  'analytics_storage': 'granted'\n"
+        "});\n"
         "(function () {\n"
-        "  var id = " + json.dumps(GA4_ID) + ";\n"
-        "  if (!id) return;\n"
-        "  try {\n"
-        "    if (localStorage.getItem('wif-consent') === 'granted') {\n"
-        "      gtag('consent', 'update', {'analytics_storage': 'granted'});\n"
-        "      var s = document.createElement('script');\n"
-        "      s.async = true;\n"
-        "      s.src = 'https://www.googletagmanager.com/gtag/js?id=' + id;\n"
-        "      document.head.appendChild(s);\n"
-        "      gtag('js', new Date());\n"
-        "      gtag('config', id);\n"
-        "      window.__wifGaLoaded = true;\n"
-        "    }\n"
-        "  } catch (e) {}\n"
+        "  var choice = '';\n"
+        "  try { choice = localStorage.getItem('wif-consent') || ''; } catch (e) {}\n"
+        "  if (choice === 'denied') {\n"
+        "    gtag('consent', 'update', {'analytics_storage': 'denied'});\n"
+        "  } else if (choice === 'granted') {\n"
+        "    gtag('consent', 'update', {'analytics_storage': 'granted'});\n"
+        "  }\n"
         "})();\n"
+        "gtag('js', new Date());\n"
+        "gtag('config', " + json.dumps(GA4_ID) + ");\n"
         "</script>\n"
-        '<script id="ga4-loader" type="text/plain" data-ga4-src="' + E(src) + '"></script>'
+        '<script async src="' + E(src) + '"></script>\n'
     )
     body = (
         '<div id="consent-banner" class="consent" role="region" aria-label="Cookie consent" hidden>'
-        '<p>Google Analytics 4 stays off until you accept. Cloudflare Web Analytics does not use cookies. <a href="/privacy/">Privacy</a></p>'
+        '<p>Google Analytics loads on every visit. In the EEA, the UK, and Switzerland, analytics cookies are set only after Accept. Elsewhere, analytics is on until you choose Reject. Cloudflare Web Analytics does not use cookies. <a href="/privacy/">Privacy</a></p>'
         '<p class="consent-actions"><button type="button" id="consent-accept">Accept</button> '
         '<button type="button" id="consent-reject">Reject</button></p></div>\n'
-        '<script src="/assets/consent.js?v=1"></script>'
+        '<script src="/assets/consent.js?v=2"></script>'
     )
     return head, body
 
@@ -279,12 +285,11 @@ def page(path, title, desc, body, jsonld=None, crumbs=None, noindex=False, legal
     mark = '<a class="mark" href="/image-policy/"><img src="/logo.png" width="34" height="34" alt="Image policy"></a>'
     return f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{E(title)}</title><meta name="description" content="{E(desc)}"><link rel="canonical" href="{canon}">
+{ga4_head}<title>{E(title)}</title><meta name="description" content="{E(desc)}"><link rel="canonical" href="{canon}">
 <meta name="robots" content="{robots}">
 <meta property="og:type" content="{og_type}"><meta property="og:site_name" content="{BRAND}"><meta property="og:title" content="{E(title)}"><meta property="og:description" content="{E(desc)}"><meta property="og:url" content="{canon}"><meta property="og:image" content="{url('/og.png')}"><meta property="og:image:alt" content="{BRAND}"><meta property="og:locale" content="en_US"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{E(title)}"><meta name="twitter:description" content="{E(desc)}"><meta name="twitter:image" content="{url('/og.png')}">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/style.css?v=3">{ldh}
 {adsense_head}
-{ga4_head}
 </head><body><a class="skip" href="#main">Skip to content</a>
 <header class="site"><div class="wrap"><div class="brandwrap">{mark}<a class="brand" href="/"><span>{BRAND}</span></a></div><nav class="main" aria-label="Main">{nav}</nav></div></header>
 <main id="main" class="wrap">{bc}{body}</main>
@@ -1567,7 +1572,7 @@ def legal_pages():
 <h2>Governing law</h2><p>These terms are governed by the laws of the State of Florida, without regard to conflict of law rules.</p>
 <h2>Changes</h2><p>The date above is the current version. Questions: <a href="/contact/">contact</a>.</p>'''),
         "/privacy/": ("Privacy", f'''<p>Last updated {PUBLISHED_TODAY_H}. Which Ink Fits (whichinkfits.com) is a trade name of Joshua Israel Ventures LLC, a Florida limited liability company.</p>
-<h2>Analytics</h2><p>The launch build uses Cloudflare Web Analytics and Google Analytics 4.</p><p>Cloudflare Web Analytics is on every launch page and counts page views. That product does not use cookies and does not track you across other sites.</p><p>Google Analytics 4 loads only after you accept the banner. Before that choice, Consent Mode v2 leaves analytics storage and ad storage denied, and the GA4 script is not requested. Accepting turns on analytics storage only. Ad storage stays denied. The launch build puts Cookie settings in the footer so you can accept or reject later. Rejecting keeps Google Analytics 4 unloaded.</p>
+<h2>Analytics</h2><p>The launch build uses Cloudflare Web Analytics and Google Analytics 4.</p><p>Cloudflare Web Analytics is on every launch page and counts page views. That product does not use cookies and does not track you across other sites.</p><p>Google Analytics loads on every visit. In the EEA, the UK, and Switzerland, analytics cookies are set only after Accept, and before that only cookieless pings are sent. Elsewhere, analytics is on by default. You can turn it off with Reject or Cookie settings, or with the Google Analytics opt-out add-on. Accepting turns on analytics storage only. Ad storage stays denied. Cookie settings in the footer opens the same choice again.</p>
 <h2>Email</h2><p>If you email joshuaofisrael@gmail.com, we use your address and message to reply, and we keep them only as long as we need to.</p>
 <h2>Advertising</h2><p>Which Ink Fits includes Google AdSense account tags (publisher {ADSENSE_CLIENT}) so the site can show ads. There are no affiliate links. Consent Mode keeps ad storage denied unless you later accept advertising cookies. When ads appear, they will be labeled. You can opt out of personalized ads at Google's ad settings and at aboutads.info. See the <a href="/ad-disclosure/">advertising disclosure</a> and our <a href="/ads.txt">ads.txt</a> file.</p>
 <h2>Google advertising cookies and your choices</h2><p>Third-party vendors, including Google, use cookies to serve ads based on a user's prior visits to this website or other websites. Google's use of advertising cookies enables it and its partners to serve ads based on your visit to this site and/or other sites on the Internet. You may opt out of personalized advertising by visiting <a href="https://adssettings.google.com/" rel="nofollow noopener">Google Ads Settings</a>. Alternatively, you can opt out of a third-party vendor's use of cookies for personalized advertising at <a href="https://www.aboutads.info/choices/" rel="nofollow noopener">aboutads.info/choices</a>. For more information, see <a href="https://policies.google.com/technologies/partner-sites" rel="nofollow noopener">how Google uses information from sites or apps that use its services</a>.</p>

@@ -5,7 +5,7 @@
   python3 _build/check.py --launch  # index,follow except 404, beacon, and GA4
 
 --launch fails when GA4_ID in _build/build.py is empty, and when any page
-lacks the Cloudflare beacon or the GA4 loader.
+lacks the Cloudflare beacon or the unconditional gtag.js tag.
 """
 import glob, html, json, os, re, sys
 
@@ -84,13 +84,28 @@ for f in files:
         if "static.cloudflareinsights.com/beacon.min.js" not in h or (BEACON and BEACON not in h):
             print("nobeacon", rel)
             bad += 1
-        if "https://www.googletagmanager.com/gtag/js?id=" not in h or 'id="ga4-loader"' not in h:
+        gtag_src = "https://www.googletagmanager.com/gtag/js?id=" + (GA4_ID or "")
+        if 'type="text/plain"' in h and "googletagmanager.com/gtag/js" in h:
+            print("ga4-textplain", rel)
+            bad += 1
+        if "ga-disable-" in h:
+            print("ga-disable", rel)
+            bad += 1
+        if not GA4_ID or ('<script async src="' + gtag_src + '"></script>') not in h:
             print("noga4", rel)
             bad += 1
-        elif GA4_ID and ("gtag/js?id=" + GA4_ID) not in h:
-            print("noga4", rel)
+        denied_at = h.find("gtag('consent', 'default'")
+        granted_at = h.find("'analytics_storage': 'granted'")
+        region_at = h.find("'region': [")
+        update_denied = h.find("gtag('consent', 'update', {'analytics_storage': 'denied'})")
+        config_at = h.find("gtag('config'")
+        if denied_at < 0 or region_at < 0 or granted_at < 0 or denied_at > region_at or region_at > granted_at:
+            print("noconsent", rel)
             bad += 1
-        if "gtag('consent', 'default'" not in h or "'analytics_storage': 'denied'" not in h:
+        elif update_denied < 0 or config_at < 0 or update_denied > config_at:
+            print("noconsent", rel)
+            bad += 1
+        elif "gtag('consent', 'update', {'analytics_storage': 'granted'})" not in h:
             print("noconsent", rel)
             bad += 1
         if 'id="cookie-settings"' not in h or "Cookie settings" not in h:
