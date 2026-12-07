@@ -1,10 +1,5 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>How HP Instant Ink counts each page</title><meta name="description" content="HP counts any ink on a sheet as one page, and both sides as two. After you cancel, HP&#x27;s terms say the subscription cartridges are disabled."><link rel="canonical" href="https://whichinkfits.com/guides/hp-instant-ink/">
-<meta name="robots" content="index, follow, max-image-preview:large">
-<meta property="og:type" content="article"><meta property="og:site_name" content="Which Ink Fits"><meta property="og:title" content="How HP Instant Ink counts each page"><meta property="og:description" content="HP counts any ink on a sheet as one page, and both sides as two. After you cancel, HP&#x27;s terms say the subscription cartridges are disabled."><meta property="og:url" content="https://whichinkfits.com/guides/hp-instant-ink/"><meta property="og:image" content="https://whichinkfits.com/og.png"><meta property="og:image:alt" content="Which Ink Fits"><meta property="og:locale" content="en_US"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="How HP Instant Ink counts each page"><meta name="twitter:description" content="HP counts any ink on a sheet as one page, and both sides as two. After you cancel, HP&#x27;s terms say the subscription cartridges are disabled."><meta name="twitter:image" content="https://whichinkfits.com/og.png">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/style.css?v=3"><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://whichinkfits.com/"}, {"@type": "ListItem", "position": 2, "name": "HP Instant Ink", "item": "https://whichinkfits.com/guides/hp-instant-ink/"}]}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "How HP Instant Ink counts each page", "datePublished": "2026-11-20", "dateModified": "2026-11-20", "image": "https://whichinkfits.com/og.png", "author": {"@type": "Organization", "name": "Which Ink Fits", "url": "https://whichinkfits.com/"}, "publisher": {"@type": "Organization", "name": "Which Ink Fits", "url": "https://whichinkfits.com/", "logo": {"@type": "ImageObject", "url": "https://whichinkfits.com/logo.png"}}, "mainEntityOfPage": "https://whichinkfits.com/guides/hp-instant-ink/"}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What does HP count as one page?", "acceptedAnswer": {"@type": "Answer", "text": "HP's Instant Ink terms define a printed page as a page on which the printer puts any amount of ink, including a photo. Printing both sides of one sheet counts as two pages. Color, black, and photo pages count the same way on HP's enrollment support page."}}, {"@type": "Question", "name": "Do unused pages carry over?", "acceptedAnswer": {"@type": "Answer", "text": "On a monthly plan, HP's terms say unused pages roll over, up to three times the monthly ink allotment (two times for toner). A 50-page ink plan can hold 150 rollover pages, which is the example on HP's FAQ. HP's FAQ says a yearly plan does not roll unused pages into the next year."}}, {"@type": "Question", "name": "What happens to the cartridges if I cancel?", "acceptedAnswer": {"@type": "Answer", "text": "HP's terms say cancellation takes effect on the last day of the current month period, the last month is charged in full, and HP then remotely disables the subscription cartridges. HP's support page says you can keep printing with those cartridges until that day, then remove them and install regular cartridges. Taking the cartridges out, or unplugging the printer, does not itself cancel the plan."}}, {"@type": "Question", "name": "Are Instant Ink cartridges the same as the numbers on the printer pages here?", "acceptedAnswer": {"@type": "Answer", "text": "No. The cartridge pages on this site repeat the part numbers in HP's compatibility document, such as 67 for the DeskJet 2755e. Instant Ink cartridges are subscription supplies. HP's terms say HP keeps ownership and that they work only in the enrolled printer."}}]}</script>
-
 <script>
 window.dataLayer = window.dataLayer || [];
 function gtag(){dataLayer.push(arguments);}
@@ -13,29 +8,33 @@ gtag('consent', 'default', {
   'ad_user_data': 'denied',
   'ad_personalization': 'denied',
   'analytics_storage': 'denied',
-  'functionality_storage': 'denied',
-  'personalization_storage': 'denied',
-  'security_storage': 'granted',
+  'region': ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH'],
   'wait_for_update': 500
 });
+gtag('consent', 'default', {
+  'ad_storage': 'denied',
+  'ad_user_data': 'denied',
+  'ad_personalization': 'denied',
+  'analytics_storage': 'granted'
+});
 (function () {
-  var id = "G-HQK26SX9HN";
-  if (!id) return;
-  try {
-    if (localStorage.getItem('wif-consent') === 'granted') {
-      gtag('consent', 'update', {'analytics_storage': 'granted'});
-      var s = document.createElement('script');
-      s.async = true;
-      s.src = 'https://www.googletagmanager.com/gtag/js?id=' + id;
-      document.head.appendChild(s);
-      gtag('js', new Date());
-      gtag('config', id);
-      window.__wifGaLoaded = true;
-    }
-  } catch (e) {}
+  var choice = '';
+  try { choice = localStorage.getItem('wif-consent') || ''; } catch (e) {}
+  if (choice === 'denied') {
+    gtag('consent', 'update', {'analytics_storage': 'denied'});
+  } else if (choice === 'granted') {
+    gtag('consent', 'update', {'analytics_storage': 'granted'});
+  }
 })();
+gtag('js', new Date());
+gtag('config', "G-HQK26SX9HN");
 </script>
-<script id="ga4-loader" type="text/plain" data-ga4-src="https://www.googletagmanager.com/gtag/js?id=G-HQK26SX9HN"></script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-HQK26SX9HN"></script>
+<title>How HP Instant Ink counts each page</title><meta name="description" content="HP counts any ink on a sheet as one page, and both sides as two. After you cancel, HP&#x27;s terms say the subscription cartridges are disabled."><link rel="canonical" href="https://whichinkfits.com/guides/hp-instant-ink/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta property="og:type" content="article"><meta property="og:site_name" content="Which Ink Fits"><meta property="og:title" content="How HP Instant Ink counts each page"><meta property="og:description" content="HP counts any ink on a sheet as one page, and both sides as two. After you cancel, HP&#x27;s terms say the subscription cartridges are disabled."><meta property="og:url" content="https://whichinkfits.com/guides/hp-instant-ink/"><meta property="og:image" content="https://whichinkfits.com/og.png"><meta property="og:image:alt" content="Which Ink Fits"><meta property="og:locale" content="en_US"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="How HP Instant Ink counts each page"><meta name="twitter:description" content="HP counts any ink on a sheet as one page, and both sides as two. After you cancel, HP&#x27;s terms say the subscription cartridges are disabled."><meta name="twitter:image" content="https://whichinkfits.com/og.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/style.css?v=3"><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://whichinkfits.com/"}, {"@type": "ListItem", "position": 2, "name": "HP Instant Ink", "item": "https://whichinkfits.com/guides/hp-instant-ink/"}]}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "How HP Instant Ink counts each page", "datePublished": "2026-11-20", "dateModified": "2026-11-20", "image": "https://whichinkfits.com/og.png", "author": {"@type": "Organization", "name": "Which Ink Fits", "url": "https://whichinkfits.com/"}, "publisher": {"@type": "Organization", "name": "Which Ink Fits", "url": "https://whichinkfits.com/", "logo": {"@type": "ImageObject", "url": "https://whichinkfits.com/logo.png"}}, "mainEntityOfPage": "https://whichinkfits.com/guides/hp-instant-ink/"}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What does HP count as one page?", "acceptedAnswer": {"@type": "Answer", "text": "HP's Instant Ink terms define a printed page as a page on which the printer puts any amount of ink, including a photo. Printing both sides of one sheet counts as two pages. Color, black, and photo pages count the same way on HP's enrollment support page."}}, {"@type": "Question", "name": "Do unused pages carry over?", "acceptedAnswer": {"@type": "Answer", "text": "On a monthly plan, HP's terms say unused pages roll over, up to three times the monthly ink allotment (two times for toner). A 50-page ink plan can hold 150 rollover pages, which is the example on HP's FAQ. HP's FAQ says a yearly plan does not roll unused pages into the next year."}}, {"@type": "Question", "name": "What happens to the cartridges if I cancel?", "acceptedAnswer": {"@type": "Answer", "text": "HP's terms say cancellation takes effect on the last day of the current month period, the last month is charged in full, and HP then remotely disables the subscription cartridges. HP's support page says you can keep printing with those cartridges until that day, then remove them and install regular cartridges. Taking the cartridges out, or unplugging the printer, does not itself cancel the plan."}}, {"@type": "Question", "name": "Are Instant Ink cartridges the same as the numbers on the printer pages here?", "acceptedAnswer": {"@type": "Answer", "text": "No. The cartridge pages on this site repeat the part numbers in HP's compatibility document, such as 67 for the DeskJet 2755e. Instant Ink cartridges are subscription supplies. HP's terms say HP keeps ownership and that they work only in the enrolled printer."}}]}</script>
+
 </head><body><a class="skip" href="#main">Skip to content</a>
 <header class="site"><div class="wrap"><div class="brandwrap"><a class="mark" href="/image-policy/"><img src="/logo.png" width="34" height="34" alt="Image policy"></a><a class="brand" href="/"><span>Which Ink Fits</span></a></div><nav class="main" aria-label="Main"><a href="/">Home</a><a href="/printers/">Printers</a><a href="/cartridges/">Cartridges</a><a href="/guides/find-the-model-number/">Find the number</a></nav></div></header>
 <main id="main" class="wrap"><nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li aria-current="page">HP Instant Ink</li></ol></nav><article class="prose"><h1>How HP Instant Ink counts a page, and what happens to the cartridges when you cancel</h1>
@@ -73,6 +72,6 @@ gtag('consent', 'default', {
 <p class="flinks"><a href="/about/">About</a> | <a href="/methodology/">Sources and methods</a> | <a href="/image-policy/">Image policy</a> | <a href="/terms/">Terms of use</a> | <a href="/privacy/">Privacy</a> | <a href="/disclaimer/">Disclaimer</a> | <a href="/ad-disclosure/">Advertising disclosure</a> | <a href="/copyright/">Copyright and DMCA</a> | <a href="/contact/">Contact</a> | <a href="#cookie-settings" id="cookie-settings">Cookie settings</a></p>
 </div></footer>
 <script src="/assets/site.js?v=1" defer></script><!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "eac63f2b5dbc4539a2d95249baab6472"}'></script><!-- End Cloudflare Web Analytics -->
-<div id="consent-banner" class="consent" role="region" aria-label="Cookie consent" hidden><p>Google Analytics 4 stays off until you accept. Cloudflare Web Analytics does not use cookies. <a href="/privacy/">Privacy</a></p><p class="consent-actions"><button type="button" id="consent-accept">Accept</button> <button type="button" id="consent-reject">Reject</button></p></div>
-<script src="/assets/consent.js?v=1"></script>
+<div id="consent-banner" class="consent" role="region" aria-label="Cookie consent" hidden><p>Google Analytics loads on every visit. In the EEA, the UK, and Switzerland, analytics cookies are set only after Accept. Elsewhere, analytics is on until you choose Reject. Cloudflare Web Analytics does not use cookies. <a href="/privacy/">Privacy</a></p><p class="consent-actions"><button type="button" id="consent-accept">Accept</button> <button type="button" id="consent-reject">Reject</button></p></div>
+<script src="/assets/consent.js?v=2"></script>
 </body></html>

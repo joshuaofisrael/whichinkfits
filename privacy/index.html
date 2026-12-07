@@ -1,10 +1,5 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Privacy | Which Ink Fits</title><meta name="description" content="How Which Ink Fits uses Google Analytics 4, Cloudflare Web Analytics, and AdSense."><link rel="canonical" href="https://whichinkfits.com/privacy/">
-<meta name="robots" content="index, follow, max-image-preview:large">
-<meta property="og:type" content="article"><meta property="og:site_name" content="Which Ink Fits"><meta property="og:title" content="Privacy | Which Ink Fits"><meta property="og:description" content="How Which Ink Fits uses Google Analytics 4, Cloudflare Web Analytics, and AdSense."><meta property="og:url" content="https://whichinkfits.com/privacy/"><meta property="og:image" content="https://whichinkfits.com/og.png"><meta property="og:image:alt" content="Which Ink Fits"><meta property="og:locale" content="en_US"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Privacy | Which Ink Fits"><meta name="twitter:description" content="How Which Ink Fits uses Google Analytics 4, Cloudflare Web Analytics, and AdSense."><meta name="twitter:image" content="https://whichinkfits.com/og.png">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/style.css?v=3"><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://whichinkfits.com/"}, {"@type": "ListItem", "position": 2, "name": "Privacy", "item": "https://whichinkfits.com/privacy/"}]}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Privacy | Which Ink Fits", "datePublished": "2026-11-19", "dateModified": "2026-11-19", "image": "https://whichinkfits.com/og.png", "author": {"@type": "Organization", "name": "Which Ink Fits", "url": "https://whichinkfits.com/"}, "publisher": {"@type": "Organization", "name": "Which Ink Fits", "url": "https://whichinkfits.com/", "logo": {"@type": "ImageObject", "url": "https://whichinkfits.com/logo.png"}}, "mainEntityOfPage": "https://whichinkfits.com/privacy/"}</script>
-
 <script>
 window.dataLayer = window.dataLayer || [];
 function gtag(){dataLayer.push(arguments);}
@@ -13,33 +8,37 @@ gtag('consent', 'default', {
   'ad_user_data': 'denied',
   'ad_personalization': 'denied',
   'analytics_storage': 'denied',
-  'functionality_storage': 'denied',
-  'personalization_storage': 'denied',
-  'security_storage': 'granted',
+  'region': ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH'],
   'wait_for_update': 500
 });
+gtag('consent', 'default', {
+  'ad_storage': 'denied',
+  'ad_user_data': 'denied',
+  'ad_personalization': 'denied',
+  'analytics_storage': 'granted'
+});
 (function () {
-  var id = "G-HQK26SX9HN";
-  if (!id) return;
-  try {
-    if (localStorage.getItem('wif-consent') === 'granted') {
-      gtag('consent', 'update', {'analytics_storage': 'granted'});
-      var s = document.createElement('script');
-      s.async = true;
-      s.src = 'https://www.googletagmanager.com/gtag/js?id=' + id;
-      document.head.appendChild(s);
-      gtag('js', new Date());
-      gtag('config', id);
-      window.__wifGaLoaded = true;
-    }
-  } catch (e) {}
+  var choice = '';
+  try { choice = localStorage.getItem('wif-consent') || ''; } catch (e) {}
+  if (choice === 'denied') {
+    gtag('consent', 'update', {'analytics_storage': 'denied'});
+  } else if (choice === 'granted') {
+    gtag('consent', 'update', {'analytics_storage': 'granted'});
+  }
 })();
+gtag('js', new Date());
+gtag('config', "G-HQK26SX9HN");
 </script>
-<script id="ga4-loader" type="text/plain" data-ga4-src="https://www.googletagmanager.com/gtag/js?id=G-HQK26SX9HN"></script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-HQK26SX9HN"></script>
+<title>Privacy | Which Ink Fits</title><meta name="description" content="How Which Ink Fits uses Google Analytics 4, Cloudflare Web Analytics, and AdSense."><link rel="canonical" href="https://whichinkfits.com/privacy/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta property="og:type" content="article"><meta property="og:site_name" content="Which Ink Fits"><meta property="og:title" content="Privacy | Which Ink Fits"><meta property="og:description" content="How Which Ink Fits uses Google Analytics 4, Cloudflare Web Analytics, and AdSense."><meta property="og:url" content="https://whichinkfits.com/privacy/"><meta property="og:image" content="https://whichinkfits.com/og.png"><meta property="og:image:alt" content="Which Ink Fits"><meta property="og:locale" content="en_US"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Privacy | Which Ink Fits"><meta name="twitter:description" content="How Which Ink Fits uses Google Analytics 4, Cloudflare Web Analytics, and AdSense."><meta name="twitter:image" content="https://whichinkfits.com/og.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/style.css?v=3"><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://whichinkfits.com/"}, {"@type": "ListItem", "position": 2, "name": "Privacy", "item": "https://whichinkfits.com/privacy/"}]}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Privacy | Which Ink Fits", "datePublished": "2026-11-19", "dateModified": "2026-11-19", "image": "https://whichinkfits.com/og.png", "author": {"@type": "Organization", "name": "Which Ink Fits", "url": "https://whichinkfits.com/"}, "publisher": {"@type": "Organization", "name": "Which Ink Fits", "url": "https://whichinkfits.com/", "logo": {"@type": "ImageObject", "url": "https://whichinkfits.com/logo.png"}}, "mainEntityOfPage": "https://whichinkfits.com/privacy/"}</script>
+
 </head><body><a class="skip" href="#main">Skip to content</a>
 <header class="site"><div class="wrap"><div class="brandwrap"><a class="mark" href="/image-policy/"><img src="/logo.png" width="34" height="34" alt="Image policy"></a><a class="brand" href="/"><span>Which Ink Fits</span></a></div><nav class="main" aria-label="Main"><a href="/">Home</a><a href="/printers/">Printers</a><a href="/cartridges/">Cartridges</a><a href="/guides/find-the-model-number/">Find the number</a></nav></div></header>
 <main id="main" class="wrap"><nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li aria-current="page">Privacy</li></ol></nav><article class="prose"><h1>Privacy</h1><p>Last updated 19 Nov 2026. Which Ink Fits (whichinkfits.com) is a trade name of Joshua Israel Ventures LLC, a Florida limited liability company.</p>
-<h2>Analytics</h2><p>The launch build uses Cloudflare Web Analytics and Google Analytics 4.</p><p>Cloudflare Web Analytics is on every launch page and counts page views. That product does not use cookies and does not track you across other sites.</p><p>Google Analytics 4 loads only after you accept the banner. Before that choice, Consent Mode v2 leaves analytics storage and ad storage denied, and the GA4 script is not requested. Accepting turns on analytics storage only. Ad storage stays denied. The launch build puts Cookie settings in the footer so you can accept or reject later. Rejecting keeps Google Analytics 4 unloaded.</p>
+<h2>Analytics</h2><p>The launch build uses Cloudflare Web Analytics and Google Analytics 4.</p><p>Cloudflare Web Analytics is on every launch page and counts page views. That product does not use cookies and does not track you across other sites.</p><p>Google Analytics loads on every visit. In the EEA, the UK, and Switzerland, analytics cookies are set only after Accept, and before that only cookieless pings are sent. Elsewhere, analytics is on by default. You can turn it off with Reject or Cookie settings, or with the Google Analytics opt-out add-on. Accepting turns on analytics storage only. Ad storage stays denied. Cookie settings in the footer opens the same choice again.</p>
 <h2>Email</h2><p>If you email joshuaofisrael@gmail.com, we use your address and message to reply, and we keep them only as long as we need to.</p>
 <h2>Advertising</h2><p>Which Ink Fits includes Google AdSense account tags (publisher ca-pub-5681559774142917) so the site can show ads. There are no affiliate links. Consent Mode keeps ad storage denied unless you later accept advertising cookies. When ads appear, they will be labeled. You can opt out of personalized ads at Google's ad settings and at aboutads.info. See the <a href="/ad-disclosure/">advertising disclosure</a> and our <a href="/ads.txt">ads.txt</a> file.</p>
 <h2>Google advertising cookies and your choices</h2><p>Third-party vendors, including Google, use cookies to serve ads based on a user's prior visits to this website or other websites. Google's use of advertising cookies enables it and its partners to serve ads based on your visit to this site and/or other sites on the Internet. You may opt out of personalized advertising by visiting <a href="https://adssettings.google.com/" rel="nofollow noopener">Google Ads Settings</a>. Alternatively, you can opt out of a third-party vendor's use of cookies for personalized advertising at <a href="https://www.aboutads.info/choices/" rel="nofollow noopener">aboutads.info/choices</a>. For more information, see <a href="https://policies.google.com/technologies/partner-sites" rel="nofollow noopener">how Google uses information from sites or apps that use its services</a>.</p>
@@ -49,6 +48,6 @@ gtag('consent', 'default', {
 <p class="flinks"><a href="/about/">About</a> | <a href="/methodology/">Sources and methods</a> | <a href="/image-policy/">Image policy</a> | <a href="/terms/">Terms of use</a> | <a href="/privacy/">Privacy</a> | <a href="/disclaimer/">Disclaimer</a> | <a href="/ad-disclosure/">Advertising disclosure</a> | <a href="/copyright/">Copyright and DMCA</a> | <a href="/contact/">Contact</a> | <a href="#cookie-settings" id="cookie-settings">Cookie settings</a></p>
 <p class="legal-line">© 2026 Joshua Israel Ventures LLC. All rights reserved. Which Ink Fits is a trade name of Joshua Israel Ventures LLC, a Florida limited liability company.</p></div></footer>
 <script src="/assets/site.js?v=1" defer></script><!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "eac63f2b5dbc4539a2d95249baab6472"}'></script><!-- End Cloudflare Web Analytics -->
-<div id="consent-banner" class="consent" role="region" aria-label="Cookie consent" hidden><p>Google Analytics 4 stays off until you accept. Cloudflare Web Analytics does not use cookies. <a href="/privacy/">Privacy</a></p><p class="consent-actions"><button type="button" id="consent-accept">Accept</button> <button type="button" id="consent-reject">Reject</button></p></div>
-<script src="/assets/consent.js?v=1"></script>
+<div id="consent-banner" class="consent" role="region" aria-label="Cookie consent" hidden><p>Google Analytics loads on every visit. In the EEA, the UK, and Switzerland, analytics cookies are set only after Accept. Elsewhere, analytics is on until you choose Reject. Cloudflare Web Analytics does not use cookies. <a href="/privacy/">Privacy</a></p><p class="consent-actions"><button type="button" id="consent-accept">Accept</button> <button type="button" id="consent-reject">Reject</button></p></div>
+<script src="/assets/consent.js?v=2"></script>
 </body></html>
