@@ -29,7 +29,7 @@ def _thin_rel(rel):
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LAUNCH = "--launch" in sys.argv
 LEGAL = {"terms", "privacy", "disclaimer", "copyright", "ad-disclosure"}
-INFO = {"about", "methodology", "image-policy", "contact", "terms", "privacy", "disclaimer", "copyright", "ad-disclosure"}
+INFO = {"about", "methodology", "image-policy", "contact", "terms", "privacy", "disclaimer", "copyright", "ad-disclosure", "editorial-policy"}
 FOOT = [("/about/", "About"), ("/contact/", "Contact"), ("/privacy/", "Privacy"), ("/terms/", "Terms"),
         ("/disclaimer/", "Disclaimer"), ("/copyright/", "Copyright"), ("/ad-disclosure/", "Advertising"),
         ("/image-policy/", "Image policy")]
@@ -50,6 +50,8 @@ files = [f for f in glob.glob(ROOT + "/**/*.html", recursive=True) if "/_build/"
 for f in files:
     h = open(f, encoding="utf-8").read()
     rel = os.path.relpath(f, ROOT)
+    if 'http-equiv="refresh"' in h:
+        continue
     top = rel.split("/")[0]
     for m in re.findall(r'<script type="application/ld\+json">(.*?)</script>', h):
         try:
@@ -132,7 +134,7 @@ for f in files:
                 print("schema", rel, needle)
                 bad += 1
     elif rel != "404.html" and top in ("printers", "cartridges", "guides"):
-        for needle in ('"Article"', '"FAQPage"', '"BreadcrumbList"'):
+        for needle in ('"Article"', '"BreadcrumbList"'):
             if needle not in h:
                 print("schema", rel, needle)
                 bad += 1

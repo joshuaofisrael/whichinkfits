@@ -20,6 +20,8 @@ Canonicals, the sitemap, robots.txt, llms.txt, and JSON-LD always use https://wh
 
 Checked 16 Nov 2026: 826 printer pages, 70 cartridge and bottle pages, series hubs, and the legal pages. `sitemap.xml` lists the indexable URLs. `404.html` is `noindex` and is not in the sitemap.
 
+December 2026 content pass: thin model pages were merged into series hubs. Old model URLs keep an HTML refresh stub for GitHub Pages, and `_redirects` lists the same 301s for hosts that read that file. Do not run a full `build.py` rebuild unless the builder is updated to match these HTML files. `_build/expand_site.py` and `_build/finish_expand.py` are the scripts that produced this pass.
+
 ## Launch
 
 The exact commands, the empty `GA4_ID` gate, and IndexNow are in [LAUNCH-NOTES.md](LAUNCH-NOTES.md). The CNAME file is `whichinkfits.com`. While `noindex` is present, `./indexnow.sh` does not ping. After `--launch` and a deploy, run `./indexnow.sh`.

@@ -12,7 +12,7 @@ Q = CR + "/queue.jsonl"
 DR = CR + "/drafts/whichinkfits"
 HIGH = {1, 2, 6, 8}
 OBJECTIVE = {3, 4}
-LEGAL = ("privacy", "terms", "contact", "disclaimer", "copyright", "ad-disclosure", "about", "image-policy", "methodology")
+LEGAL = ("privacy", "terms", "contact", "disclaimer", "copyright", "ad-disclosure", "about", "image-policy", "methodology", "editorial-policy")
 KW = {
     1: r"\b(fraud\w*|scam\w*|corrupt(ion|ly)?|embezzl\w*|arrested|indicted|charged with|convicted|lawsuits?|sued|suing|misconduct|abus(e|ed|ive)|dishonest\w*|cover[ -]?up|criminal|bribe\w*|negligen\w*|cheat(s|ed|ing)?|rip[ -]?off)\b",
     5: r"\b(guaranteed returns?|tax advice|legal advice|medical advice|you should (sue|claim compensation)|take \d+ ?mg)\b",
@@ -69,6 +69,8 @@ def main(a):
             continue
         rel = os.path.relpath(f, ROOT)
         raw = open(f, encoding="utf-8").read()
+        if 'http-equiv="refresh"' in raw:
+            continue
         text, R = scan(raw, rel)
         hsh = hashlib.sha256(text.encode()).hexdigest()
         n += 1
