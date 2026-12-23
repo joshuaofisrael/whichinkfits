@@ -131,7 +131,7 @@ for f in files:
             if needle not in h:
                 print("schema", rel, needle)
                 bad += 1
-    elif rel != "404.html" and top in ("printers", "cartridges", "guides"):
+    elif rel != "404.html" and top in ("printers", "cartridges", "guides", "tools"):
         for needle in ('"Article"', '"FAQPage"', '"BreadcrumbList"'):
             if needle not in h:
                 print("schema", rel, needle)
@@ -141,7 +141,7 @@ for f in files:
             if needle not in h:
                 print("schema", rel, needle)
                 bad += 1
-    if rel not in ("404.html",) and top in ("printers", "cartridges", "guides") and rel.count("/") >= (3 if top == "printers" else 2):
+    if rel not in ("404.html",) and top in ("printers", "cartridges", "guides", "tools") and rel.count("/") >= (3 if top == "printers" else 2):
         sec = re.search(r'<section class="sources".*?</section>', h, re.S)
         if not sec or "http" not in sec.group(0):
             print("nosource", rel)

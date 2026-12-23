@@ -14,6 +14,7 @@ See LAUNCH-NOTES.md for the launch-day commands.
 import html, json, os, re, shutil, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import more
+import ink_cost
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LAUNCH = "--launch" in sys.argv
@@ -1027,6 +1028,8 @@ def cartridge_page(f):
     if medium != "ink cartridges":
         extra_links.append('<a href="/guides/ink-toner-or-bottle/">Ink cartridge, toner, or bottle?</a>')
     extra_nav = "".join(" · " + l for l in extra_links)
+    if f["slug"] in ink_cost.KEY_FAMILIES:
+        extra_nav += ' · <a href="/tools/ink-cost/">Ink cost calculator</a>'
     pub = PUBLISHED if extra_links else None
     modified = None
     sub = "By " + BRAND + " · Last verified " + TODAY_H
@@ -1421,7 +1424,7 @@ def guide_xl_vs_standard():
 {next_reads_html(mid, "Keep reading", "nr-mid")}
 <h2>Cost per page, without a made-up price</h2>
 <p>Cost per page is the price you pay, divided by the approximate yield in the table. On a clean double, the XL costs less per page only when its price is less than twice the standard cartridge. HP's black and tri-color 67 rows are that kind of double. Epson's black 212 row is 3 and 1/3, so the XL can cost up to 3 and 1/3 times the standard black and still match it per page. Brother's color row is the same 3 and 1/3. Canon's PG-245 at 180 pages is 1.8 times PG-243's 100, and it is not an XL of PG-243, so the prices are not prices of two sizes of one number.</p>
-<p>None of that is a dollar figure, because the pages did not print one we can use. On {CHECKED_1121_H} the four HP 67 shop pages showed an MSRP label, a line reading $1.99 per month, and $0.00. A zero is not a shelf price. A monthly line is not the price of the cartridge in your hand. Brother's printer page shows a printer price, which is not an LC406 price. Epson's WF-2830 page prints yields and does not print a cartridge price. Dividing any of those by the yield would invent a cost. Bring the price on the box, or on the shelf, and divide it by the yield in the row that matches the number on that box.</p>
+<p>None of that is a dollar figure, because the pages did not print one we can use. On {CHECKED_1121_H} the four HP 67 shop pages showed an MSRP label, a line reading $1.99 per month, and $0.00. A zero is not a shelf price. A monthly line is not the price of the cartridge in your hand. Brother's printer page shows a printer price, which is not an LC406 price. Epson's WF-2830 page prints yields and does not print a cartridge price. Dividing any of those by the yield would invent a cost. Bring the price on the box, or on the shelf, and divide it by the yield in the row that matches the number on that box. The <a href="/tools/ink-cost/">ink cost calculator</a> does that division from the price you type.</p>
 <p>Two further cautions, both from the footnotes rather than from us. The yields are approximate and were measured by continuous printing, so a printer that sits for weeks can use more ink on cleaning than these rows show. And a standard black beside an XL color is fine only where that maker says the printer accepts both. This guide does not add a permission the maker page does not print.</p>
 {faq_html(faqs)}
 {sources_html([
@@ -1436,7 +1439,7 @@ def guide_xl_vs_standard():
     ("How Page Yields Are Measured, Canon U.S.A.", measure),
 ], CHECKED_1121_H)}
 {next_reads_html(end, "Related reading", "nr-end")}
-<p><a href="/guides/">All guides</a> · <a href="/cartridges/">Cartridges</a> · <a href="/printers/">Printers</a> · <a href="/methodology/">Sources and methods</a></p>
+<p><a href="/guides/">All guides</a> · <a href="/cartridges/">Cartridges</a> · <a href="/printers/">Printers</a> · <a href="/methodology/">Sources and methods</a> · <a href="/tools/ink-cost/">Ink cost calculator</a></p>
 </article>'''
     write(path, page(
         path, title, desc, body,
@@ -1523,9 +1526,9 @@ def home(printers, fams):
 </section>
 <h2>Brands</h2><ul class="cards">{brands}</ul>
 <h2>Often looked up</h2><ul class="cols">{links}</ul>
-<h2>How to read the numbers</h2><p>The model number is on the printer. The cartridge, toner, or bottle number is on the box. <a href="/guides/find-the-model-number/">How to find both</a>. Not sure which supply type your printer takes? <a href="/guides/ink-toner-or-bottle/">Ink cartridge, toner, or bottle?</a> Numbers change by country, and a high yield pack is not a different color. <a href="/guides/hp-cartridge-numbers-by-region/">Why some HP numbers differ by country</a>. A high yield pack is not a different color. <a href="/guides/xl-vs-standard-cartridges/">XL and standard page yields</a> puts the published counts side by side. Enrolled in HP Instant Ink? <a href="/guides/hp-instant-ink/">How the plans count a page, and what cancel does to the cartridges</a>. <a href="/methodology/">How we check a page</a>.</p>
+<h2>How to read the numbers</h2><p>The model number is on the printer. The cartridge, toner, or bottle number is on the box. <a href="/guides/find-the-model-number/">How to find both</a>. Not sure which supply type your printer takes? <a href="/guides/ink-toner-or-bottle/">Ink cartridge, toner, or bottle?</a> Numbers change by country, and a high yield pack is not a different color. <a href="/guides/hp-cartridge-numbers-by-region/">Why some HP numbers differ by country</a>. A high yield pack is not a different color. <a href="/guides/xl-vs-standard-cartridges/">XL and standard page yields</a> puts the published counts side by side. Enrolled in HP Instant Ink? <a href="/guides/hp-instant-ink/">How the plans count a page, and what cancel does to the cartridges</a>. <a href="/methodology/">How we check a page</a>. To turn a published yield into a cost, type the price you pay in the <a href="/tools/ink-cost/">ink cost calculator</a>.</p>
 {faq_html(faqs)}'''
-    write("/", page("/", "Which Ink Fits: printer ink and toner by model", "Which cartridge, toner, or ink bottle fits your HP, Canon, Epson, or Brother printer, from the manufacturer lists.", body, [faq_ld(faqs)], lastmod=CHECKED_1120))
+    write("/", page("/", "Which Ink Fits: printer ink and toner by model", "Which cartridge, toner, or ink bottle fits your HP, Canon, Epson, or Brother printer, from the manufacturer lists.", body, [faq_ld(faqs)], lastmod=ink_cost.CHECKED))
 
 def simple(path, title, desc, h1, inner, crumb=None, legal=False, lastmod=None, published=None):
     body = '<article class="prose"><h1>' + E(h1) + "</h1>" + inner + "</article>"
@@ -1610,6 +1613,7 @@ def search_index(printers, series, fams):
         rows.append({"n": nice, "u": "/cartridges/" + slug + "/", "t": "Cartridge", "k": re.sub(r"[^a-z0-9]+", "", slug)})
     rows.append({"n": "XL vs standard page yields", "u": "/guides/xl-vs-standard-cartridges/", "t": "Guide", "k": "xlvsstandardinkcartridgepageyieldcostperpage"})
     rows.append({"n": "Guides", "u": "/guides/", "t": "Guide", "k": "guidesyieldmodelnumbertoner"})
+    rows.append({"n": "Ink cost calculator", "u": "/tools/ink-cost/", "t": "Tool", "k": "inkcostcalculatorcostperpage67xlxlvstank"})
     open(os.path.join(ROOT, "assets", "search-index.js"), "w", encoding="utf-8").write("window.INK_INDEX=" + json.dumps(rows, ensure_ascii=False) + ";\n")
 
 def png(path, w, h, fn):
@@ -1648,6 +1652,29 @@ def images():
     svg = LOGO.replace('width="34" height="34" ', 'xmlns="http://www.w3.org/2000/svg" ').replace(' aria-hidden="true" focusable="false"', "")
     open(os.path.join(ROOT, "favicon.svg"), "w", encoding="utf-8").write(svg)
 
+def write_ink_cost_tool():
+    open(os.path.join(ROOT, "assets", "ink-cost-data.js"), "w", encoding="utf-8").write(ink_cost.catalog_js(ROOT))
+    path = "/tools/ink-cost/"
+    title = "Ink cost per page: XL, tank, yearly spend"
+    desc = "Enter the price you pay. Estimate ISO cost per page, yearly ink cost, and printer break-even."
+    html_page = page(
+        path, title, desc, ink_cost.body_html(),
+        [article_ld(title, path, ink_cost.CHECKED), ink_cost.faq_ld()],
+        [("/", "Home"), (path, "Ink cost")],
+        lastmod=ink_cost.CHECKED,
+    )
+    html_page = html_page.replace(
+        'href="/assets/style.css?v=3">',
+        'href="/assets/style.css?v=3"><link rel="stylesheet" href="/assets/ink-cost.css">',
+        1,
+    )
+    html_page = html_page.replace(
+        '<script src="/assets/site.js?v=1" defer></script>',
+        '<script src="/assets/ink-cost-data.js"></script><script src="/assets/ink-cost.js" defer></script><script src="/assets/site.js?v=1" defer></script>',
+        1,
+    )
+    write(path, html_page)
+
 def extras(printers, series, fams):
     open(os.path.join(ROOT, "CNAME"), "w").write("whichinkfits.com\n")
     open(os.path.join(ROOT, INDEXNOW_KEY + ".txt"), "w").write(INDEXNOW_KEY + "\n")
@@ -1655,7 +1682,7 @@ def extras(printers, series, fams):
     bots = ["*", "Googlebot", "Bingbot", "Mediapartners-Google", "OAI-SearchBot", "ChatGPT-User", "GPTBot", "PerplexityBot", "Perplexity-User", "ClaudeBot", "Claude-SearchBot", "Claude-User", "Google-Extended", "Applebot", "Applebot-Extended", "DuckAssistBot", "Amazonbot", "CCBot", "Bytespider"]
     open(os.path.join(ROOT, "robots.txt"), "w").write("".join("User-agent: " + b + "\nAllow: /\n\n" for b in bots) + "Sitemap: " + BASE + "sitemap.xml\n")
     open(os.path.join(ROOT, "sitemap.xml"), "w").write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join("<url><loc>" + url(p) + "</loc><lastmod>" + m + "</lastmod></url>\n" for p, m in PAGES) + "</urlset>\n")
-    lines = ["# " + BRAND, "", "> Which Ink Fits (whichinkfits.com) lists the ink, toner, and bottle numbers HP, Canon, Epson, and Brother publish for a printer model, and the printers a number fits. Checked " + TODAY_H + ".", "", "Independent. Not affiliated with any printer maker. Confirm the number on the manufacturer page.", "", "## Guides", f"- [Find the model number]({url('/guides/find-the-model-number/')})", f"- [Ink cartridge, toner, or bottle?]({url('/guides/ink-toner-or-bottle/')})", f"- [Why HP cartridge numbers differ outside the US]({url('/guides/hp-cartridge-numbers-by-region/')})", f"- [How HP Instant Ink counts a page]({url('/guides/hp-instant-ink/')})", f"- [XL vs standard page yields]({url('/guides/xl-vs-standard-cartridges/')})", f"- [Sources and methods]({url('/methodology/')})", "", "## Printers"]
+    lines = ["# " + BRAND, "", "> Which Ink Fits (whichinkfits.com) lists the ink, toner, and bottle numbers HP, Canon, Epson, and Brother publish for a printer model, and the printers a number fits. Checked " + TODAY_H + ".", "", "Independent. Not affiliated with any printer maker. Confirm the number on the manufacturer page.", "", "## Guides", f"- [Find the model number]({url('/guides/find-the-model-number/')})", f"- [Ink cartridge, toner, or bottle?]({url('/guides/ink-toner-or-bottle/')})", f"- [Why HP cartridge numbers differ outside the US]({url('/guides/hp-cartridge-numbers-by-region/')})", f"- [How HP Instant Ink counts a page]({url('/guides/hp-instant-ink/')})", f"- [XL vs standard page yields]({url('/guides/xl-vs-standard-cartridges/')})", f"- [Ink cost calculator]({url('/tools/ink-cost/')})", f"- [Sources and methods]({url('/methodology/')})", "", "## Printers"]
     for p in printers:
         lines.append(f"- [{p['name']}]({url('/printers/' + p['brand'] + '/' + p['slug'] + '/')})")
     lines.append("")
@@ -1668,7 +1695,7 @@ def extras(printers, series, fams):
 ALL = []
 
 def clean_output():
-    for rel in ["printers", "cartridges", "guides", "about", "methodology", "image-policy", "contact", "terms", "privacy", "disclaimer", "copyright", "ad-disclosure"]:
+    for rel in ["printers", "cartridges", "guides", "tools", "about", "methodology", "image-policy", "contact", "terms", "privacy", "disclaimer", "copyright", "ad-disclosure"]:
         p = os.path.join(ROOT, rel)
         if os.path.isdir(p):
             shutil.rmtree(p)
@@ -1700,6 +1727,7 @@ if __name__ == "__main__":
     guide_xl_vs_standard()
 
     home(printers, fams)
+    write_ink_cost_tool()
     legal_pages()
     not_found()
     search_index(printers, series, fams)
