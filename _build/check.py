@@ -58,7 +58,7 @@ for f in files:
             print("JSONLD", rel, e)
             bad += 1
     vis = re.sub(r"<script.*?</script>", "", h, flags=re.S)
-    if top not in LEGAL and re.search(r"Joshua|Israel Ventures|©", vis):
+    if top not in LEGAL and top != "about" and re.search(r"Joshua|Israel Ventures|©", vis):
         print("LLC", rel)
         bad += 1
     if top in LEGAL and "is a trade name of Joshua Israel Ventures LLC" not in h:

@@ -14,6 +14,8 @@ See LAUNCH-NOTES.md for the launch-day commands.
 import html, json, os, re, shutil, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import more
+import published_yields
+import original
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LAUNCH = "--launch" in sys.argv
@@ -66,7 +68,7 @@ THIRD = {
     "brother": "Brother says it strongly recommends Brother Genuine toner, that non genuine toner could cause damage, and that the limited warranty may not cover damage from non Brother supplies. That wording is on the TN760 toner page. Which Ink Fits does not recommend either way.",
 }
 LOGO = '<svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="14" fill="#0b3954"/><path d="M32 8c9 12 18 18 18 30a18 18 0 0 1-36 0c0-12 9-18 18-30z" fill="#087e8b"/><circle cx="32" cy="40" r="6" fill="#ffb347"/></svg>'
-NAV = [("/", "Home"), ("/printers/", "Printers"), ("/cartridges/", "Cartridges"), ("/guides/find-the-model-number/", "Find the number")]
+NAV = [("/", "Home"), ("/printers/", "Printers"), ("/cartridges/", "Cartridges"), ("/tools/", "Tools"), ("/guides/find-the-model-number/", "Find the number")]
 USED_TITLES = set()
 FAMS = {}
 
@@ -369,7 +371,14 @@ def supply_table(rows, source_url, verified=None):
     body = []
     for r in rows:
         y = r["yield_text"] or "Not published on the source page"
-        body.append("<tr><td>" + E(r["label"]) + "</td><td>" + E(r["color"]) + "</td><td>" + E(r["capacity"]) + "</td><td>" + E(y) + '</td><td><a href="' + E(source_url) + '" rel="nofollow noopener" target="_blank">Manufacturer page</a></td><td>' + when + "</td></tr>")
+        row_when = r.get("yield_checked") or when
+        src = source_url
+        src_label = "Manufacturer page"
+        fam_sources = published_yields.SOURCES.get(r.get("family") or "")
+        if r.get("yield_checked") and fam_sources:
+            src = fam_sources[0][1]
+            src_label = "Yield page"
+        body.append("<tr><td>" + E(r["label"]) + "</td><td>" + E(r["color"]) + "</td><td>" + E(r["capacity"]) + "</td><td>" + E(y) + '</td><td><a href="' + E(src) + '" rel="nofollow noopener" target="_blank">' + src_label + "</a></td><td>" + row_when + "</td></tr>")
     return '<div class="tablewrap"><table class="list"><thead><tr><th scope="col">Official number</th><th scope="col">Color</th><th scope="col">Size</th><th scope="col">Yield</th><th scope="col">Source</th><th scope="col">Last verified</th></tr></thead><tbody>' + "".join(body) + "</tbody></table></div>"
 
 def region_table(regions):
@@ -495,6 +504,9 @@ def assemble():
             series[p["series"]]["brand"] = p["brand"]
             series[p["series"]]["name"] = p["series_name"]
         series[p["series"]]["members"].append(p["slug"])
+    for p in printers:
+        for g in p["groups"]:
+            g["supplies"] = [published_yields.fill(p["brand"], r) for r in g["supplies"]]
     # Drop series pages that would share a URL with the only model in them.
     by_slug = {}
     for p in printers:
@@ -598,7 +610,7 @@ def printer_page(p, series, fam):
     body = f'''<article class="prose wide"><h1>{E(p["name"])} {E(medium_word(p["medium"]))}: which cartridges fit</h1>
 <p class="sub">By {BRAND} · Last verified {TODAY_H}</p>
 <div class="answer"><p><strong>Official numbers:</strong> {E(lead_nums)}.</p></div>
-<p>{"This model takes ink bottles, not a cartridge." if p["medium"]=="ink bottles" else "The table is the manufacturer's list for this model."} Yield is filled in only when that source prints a page yield.</p>
+<p>{"This model takes ink bottles, not a cartridge." if p["medium"]=="ink bottles" else "The table is the manufacturer's list for this model."} A yield is filled in when the compatibility source or the maker's cartridge page prints one. If that cartridge page prints two different counts, the cell quotes both.</p>
 {notes}{"".join(blocks)}
 <h2>Cartridge pages</h2><p>{", ".join(fam_links)}</p>
 {sib_html}
@@ -1059,7 +1071,7 @@ def cartridge_page(f):
 <div class="answer"><p>{answer}</p></div>
 {supply_table(table_rows, table_url, table_when)}
 <h2>Printers</h2><ul class="cols">{links}</ul>
-{related_cartridge_html(f)}{prose}
+{related_cartridge_html(f)}{prose}{original.cartridge_extra(f["slug"], E)}
 {faq_html(faqs)}
 {sources_html(sources, sources_when)}{end_reads}
 <p><a href="/cartridges/">All cartridges</a> · <a href="/printers/{f["brand"]}/">{E(BRANDS[f["brand"]])} printers</a> · <a href="/guides/find-the-model-number/">How to find the model number</a>{extra_nav}</p>
@@ -1458,14 +1470,16 @@ def guides_hub():
         ("/guides/ink-toner-or-bottle/", "Ink, toner, or bottle?", "DeskJet and PIXMA cartridges, LaserJet and Brother toner, EcoTank and MegaTank bottles."),
         ("/guides/xl-vs-standard-cartridges/", "XL vs standard page yields", "The published page counts for HP 67, Epson 212, Brother LC406, and Canon PG-243."),
         ("/guides/hp-cartridge-numbers-by-region/", "HP numbers by country", "When the same DeskJet section prints 67 in one column and 305 or 805 in another."),
+        ("/guides/cartridge-rejected/", "Why a printer may reject a cartridge", "Number, region, setup cartridge, and the maker's own supply notes."),
+        ("/guides/hp-instant-ink/", "HP Instant Ink", "How HP counts a page, and what cancel does to the cartridges."),
     ]
     items = "".join(
         '<li class="card"><h2><a href="' + h + '">' + E(n) + "</a></h2><p>" + E(b) + "</p></li>"
         for h, n, b in cards
     )
     body = f'''<article class="prose"><h1>Guides</h1>
-<p class="sub">By {BRAND} · Last verified {CHECKED_1121_H}</p>
-<div class="answer"><p>Four guides. Each one answers a different question, and each one links the manufacturer page it quotes.</p></div>
+<p class="sub">By {BRAND} · Last verified {original.CHECKED_H}</p>
+<div class="answer"><p>These guides answer a different question from the model list. Each one links the manufacturer page it quotes.</p></div>
 {photo_figure()}
 <p>Use them in order. Read the name on the front of the printer, then open that model. If the box says 67 and 67XL, the yield guide has the page counts HP prints for those two sizes, and the <a href="/printers/hp/deskjet-2700/">DeskJet 2700 hub</a> is where those counts sit for the twelve models that share them. If the number on the cartridge does not match a US listing, the region guide shows the other columns HP prints. If the supply is a bottle or a toner, the ink-or-toner guide says so before you land on a cartridge page.</p>
 <ul class="cards">{items}</ul>
@@ -1480,9 +1494,9 @@ def guides_hub():
 </article>'''
     write(path, page(
         path, title, desc, body,
-        [article_ld(title, path, CHECKED_1121), faq_ld(faqs)],
+        [article_ld(title, path, CHECKED_1121, modified=original.CHECKED), faq_ld(faqs)],
         [("/", "Home"), (path, "Guides")],
-        lastmod=CHECKED_1121,
+        lastmod=original.CHECKED,
     ))
 
 def home(printers, fams):
@@ -1523,7 +1537,7 @@ def home(printers, fams):
 </section>
 <h2>Brands</h2><ul class="cards">{brands}</ul>
 <h2>Often looked up</h2><ul class="cols">{links}</ul>
-<h2>How to read the numbers</h2><p>The model number is on the printer. The cartridge, toner, or bottle number is on the box. <a href="/guides/find-the-model-number/">How to find both</a>. Not sure which supply type your printer takes? <a href="/guides/ink-toner-or-bottle/">Ink cartridge, toner, or bottle?</a> Numbers change by country, and a high yield pack is not a different color. <a href="/guides/hp-cartridge-numbers-by-region/">Why some HP numbers differ by country</a>. A high yield pack is not a different color. <a href="/guides/xl-vs-standard-cartridges/">XL and standard page yields</a> puts the published counts side by side. Enrolled in HP Instant Ink? <a href="/guides/hp-instant-ink/">How the plans count a page, and what cancel does to the cartridges</a>. <a href="/methodology/">How we check a page</a>.</p>
+<h2>How to read the numbers</h2><p>The model number is on the printer. The cartridge, toner, or bottle number is on the box. <a href="/guides/find-the-model-number/">How to find both</a>. Not sure which supply type your printer takes? <a href="/guides/ink-toner-or-bottle/">Ink cartridge, toner, or bottle?</a> Numbers change by country, and a high yield pack is not a different color. <a href="/guides/hp-cartridge-numbers-by-region/">Why some HP numbers differ by country</a>. <a href="/guides/xl-vs-standard-cartridges/">XL and standard page yields</a> puts the published counts side by side. Enrolled in HP Instant Ink? <a href="/guides/hp-instant-ink/">How the plans count a page, and what cancel does to the cartridges</a>. If the printer rejects the cartridge, <a href="/guides/cartridge-rejected/">check the number, the region, and the maker notes</a>. To turn a published yield into a cost, type the price you pay in the <a href="/tools/ink-cost/">ink cost calculator</a>. <a href="/methodology/">How we check a page</a>.</p>
 {faq_html(faqs)}'''
     write("/", page("/", "Which Ink Fits: printer ink and toner by model", "Which cartridge, toner, or ink bottle fits your HP, Canon, Epson, or Brother printer, from the manufacturer lists.", body, [faq_ld(faqs)], lastmod=CHECKED_1120))
 
@@ -1537,15 +1551,18 @@ def simple(path, title, desc, h1, inner, crumb=None, legal=False, lastmod=None, 
 def legal_pages():
     simple("/about/", "About " + BRAND, "What Which Ink Fits is and how the printer lists are checked.", "About Which Ink Fits", f'''
 <p>Which Ink Fits answers two questions. Which cartridge, toner, or bottle fits this printer, and which printers does this number fit?</p>
-<h2>What we cover</h2><p>HP, Canon, Epson, and Brother, using each company's own compatibility pages. We add a model when that page names it. We leave it out when the page does not.</p>
-<h2>Independence</h2><p>Which Ink Fits is not affiliated with, endorsed by, or sponsored by HP, Canon, Epson, or Brother. Names are used only to identify the printers and supplies.</p>
-<p>See <a href="/methodology/">sources and methods</a>. To report a wrong number, <a href="/contact/">write to us</a>.</p>''')
+<p>The site is published by the company named on the <a href="/privacy/">privacy page</a> and the <a href="/terms/">terms of use</a>. It is a lookup guide, not a store.</p>
+<h2>What we cover</h2><p>HP, Canon, Epson, and Brother, using each company's own compatibility pages. We add a model when that page names it. We leave it out when the page does not. Coverage is widest for HP because HP publishes one long compatibility document. Canon, Epson, and Brother pages are added model by model from those makers' own support and product pages.</p>
+<h2>How a page is checked</h2><p>A cartridge number appears only when the manufacturer prints it for that printer. Page yields are filled in when a manufacturer cartridge or printer page prints a count. If one HP shop page prints two different counts, the page quotes both and does not pick a winner. Compatibility lists were checked on 16 Nov 2026. Yield pages named on the newer tools and cartridge notes were opened on 29 Dec 2026.</p>
+<h2>What the tools do</h2><p>The <a href="/tools/ink-cost/">cost calculator</a> divides a price you type by a published yield. The <a href="/tools/instant-ink-break-even/">Instant Ink tool</a> compares that cartridge cost with the monthly plan prices HP printed on 29 Dec 2026. Neither tool stores a shop price. HP shop pages opened that day showed a monthly plan line, not a cartridge shelf price.</p>
+<h2>Independence</h2><p>Which Ink Fits is not affiliated with, endorsed by, or sponsored by HP, Canon, Epson, or Brother. Names are used only to identify the printers and supplies. There are no affiliate links.</p>
+<p>See <a href="/methodology/">sources and methods</a> and the <a href="/data/">supply dataset</a>. To report a wrong number, <a href="/contact/">write to us</a>.</p>''', lastmod=original.CHECKED, published=TODAY)
     simple("/methodology/", "Sources and methods | " + BRAND, "Where the cartridge lists come from and what we leave out.", "Sources and methods", f'''
-<p>Last verified {TODAY_H}.</p>
-<h2>What we use</h2><p>HP's support document <a href="{HP_URL}" rel="nofollow noopener">Which cartridges work with my HP printer?</a>, plus the HP toner page for the LaserJet Pro M428 and the HP Canada page for the ENVY 6055e. Canon shop and Knowledge Base pages. Epson product, ink, and FAQ pages. Brother product pages for TN760, the DR730 bundle, LC406, and the MFC-J4335DW.</p>
-<h2>What we leave out</h2><p>We do not copy a store's compatible ink chart. We do not list a third party number. If a cell on HP's table is ambiguous, that section is skipped. If two HP sections disagree about one model, the page shows both and says so. Page yield is blank when the source does not print one. HP's other region columns are quoted, and they do not yet have their own cartridge pages.</p>
-<h2>Yields and prices</h2><p>Checked {CHECKED_1121_H}. A yield guide quotes the cartridge specification that prints the page count. It does not turn a monthly plan, a printer price, or a $0.00 display into a cost per page. If two maker pages disagree, the guide says so and does not pick a winner.</p>
-<h2>Dates</h2><p>The date on a page is the day we checked the source, not a refreshed stamp. We change it when the numbers change.</p>''', lastmod=CHECKED_1121, published=TODAY)
+<p>Last verified {original.CHECKED_H}.</p>
+<h2>What we use</h2><p>HP's support document <a href="{HP_URL}" rel="nofollow noopener">Which cartridges work with my HP printer?</a>, plus the HP toner page for the LaserJet Pro M428 and the HP Canada page for the ENVY 6055e. Canon shop and Knowledge Base pages. Epson product, ink, and FAQ pages. Brother product pages for TN760, the DR730 bundle, LC406, LC401, and the matching printer pages. Page yields come from the maker's cartridge or printer page when that page prints a count.</p>
+<h2>What we leave out</h2><p>We do not copy a store's compatible ink chart. We do not list a third party number. If a cell on HP's table is ambiguous, that section is skipped. If two HP sections disagree about one model, the page shows both and says so. Page yield stays blank when no cited maker page prints one clear count. If one HP shop page prints two different counts, both are quoted. HP's other region columns are quoted. HP 305 has its own yield page because HP Store UK prints those counts.</p>
+<h2>Yields and prices</h2><p>Yield pages rechecked {original.CHECKED_H} where a count was added or corrected. A yield guide quotes the cartridge specification that prints the page count. It does not turn a monthly plan, a printer price, or a $0.00 display into a cost per page. If two maker pages disagree, the guide says so and does not pick a winner.</p>
+<h2>Dates</h2><p>The date on a page is the day we checked the source, not a refreshed stamp. We change it when the numbers change.</p>''', lastmod=original.CHECKED, published=TODAY)
     simple("/image-policy/", "Image policy | " + BRAND, "How Which Ink Fits handles images, logos, and diagrams.", "Image policy", f'''
 <p>Last updated {CHECKED_1121_H}.</p>
 <p>The mark in the header is our own drawing of an ink drop, and that image links to this page. We do not display HP, Canon, Epson, or Brother logos, and we do not use their product photos.</p>
@@ -1668,7 +1685,7 @@ def extras(printers, series, fams):
 ALL = []
 
 def clean_output():
-    for rel in ["printers", "cartridges", "guides", "about", "methodology", "image-policy", "contact", "terms", "privacy", "disclaimer", "copyright", "ad-disclosure"]:
+    for rel in ["printers", "cartridges", "guides", "tools", "data", "about", "methodology", "image-policy", "contact", "terms", "privacy", "disclaimer", "copyright", "ad-disclosure"]:
         p = os.path.join(ROOT, rel)
         if os.path.isdir(p):
             shutil.rmtree(p)
@@ -1703,5 +1720,6 @@ if __name__ == "__main__":
     legal_pages()
     not_found()
     search_index(printers, series, fams)
+    original.apply(sys.modules[__name__], printers, fams)
     extras(printers, series, fams)
     print(len(PAGES), "sitemap urls", len(printers), "printers", len(fams), "cartridge pages", "LAUNCH" if LAUNCH else "NOINDEX")
