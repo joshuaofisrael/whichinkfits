@@ -116,6 +116,31 @@ def canon():
     for code in ["G1200", "G2200", "G3200", "G4200", "G4210"]:
         out.append(P("canon", "Canon PIXMA " + code, "pixma-" + code.lower(), "gi-290", "Canon GI-290 MegaTank printers",
                      "ink bottles", gi("GI-290", "canon-gi-290"), [GI_TYPES], [gi290_note]))
+    MG3620 = ("Canon Support for PIXMA MG3620", "https://www.usa.canon.com/support/p/pixma-mg3620")
+    MG3620_INK = ("Replace the ink cartridge in a PIXMA MG3620, Canon Knowledge Base", "https://support.usa.canon.com/kb/s/article/ART162759")
+    pg240 = [
+        S("PG-240", "Black", family="canon-pg-240-cl-241"),
+        S("PG-240XL", "Black", "high yield", family="canon-pg-240-cl-241"),
+        S("PG-240XXL", "Black", "extra high yield", family="canon-pg-240-cl-241"),
+        S("CL-241", "Color", family="canon-pg-240-cl-241"),
+        S("CL-241XL", "Color", "high yield", family="canon-pg-240-cl-241"),
+    ]
+    out.append(P("canon", "Canon PIXMA MG3620", "pixma-mg3620", "pg-240-cl-241", "Canon PG-240 and CL-241 printers",
+                 "ink cartridges", pg240, [MG3620, MG3620_INK],
+                 ["Canon's PIXMA MG3620 support page lists PG-240, PG-240XL, PG-240XXL, CL-241, and CL-241XL. That page does not print a page yield. The MG3620 replacement article says the printer cannot print unless both the black and color cartridges are installed.",
+                  "This is not the PG-245 / CL-246 family. Canon's PG-245 shop list names other PIXMA models."]))
+    TS302A = ("Canon Support for PIXMA TS302a", "https://www.usa.canon.com/support/p/pixma-ts302a-wireless-inkjet-home-printer")
+    pg245_yield = [
+        S("PG-245", "Black", yield_text="180 pages", family="canon-pg-245-cl-246"),
+        S("PG-245XL", "Black", "high yield", yield_text="300 pages", family="canon-pg-245-cl-246"),
+        S("CL-246", "Color", yield_text="180 pages", family="canon-pg-245-cl-246"),
+        S("CL-246XL", "Color", "high yield", yield_text="300 pages", family="canon-pg-245-cl-246"),
+        S("PG-243", "Black", yield_text="100 pages", family="canon-pg-243-cl-244"),
+        S("CL-244", "Color", yield_text="100 pages", family="canon-pg-243-cl-244"),
+    ]
+    out.append(P("canon", "Canon PIXMA TS302a", "pixma-ts302a", "pg-245-cl-246", "Canon PG-245 and CL-246 printers",
+                 "ink cartridges", pg245_yield, [TS302A],
+                 ["Canon's PIXMA TS302a support page lists PG-245, PG-243, CL-246, and CL-244, and prints the page yields used on this page. The yield cell does not itself say ISO."]))
     return out
 
 EPSON_212 = ("Epson 212 ink", "https://epson.com/For-Home/Ink/Epson%26reg%3B-212%26reg%3B-Ink/i/T212")
@@ -152,6 +177,19 @@ def epson():
     ]
     out.append(P("epson", "Epson EcoTank ET-2800", "et-2800", "522", "Epson 522 ink bottle printers", "ink bottles", bottles, [ET2800, EPSON_522],
                  ["These are ink bottles, not cartridges. Epson's ET-2800 FAQ prints part numbers 522120 black, 522220 yellow, 522320 magenta, and 522420 cyan. That FAQ does not print a page yield."]))
+    y702 = "Epson's printer page prints ISO/IEC 24711 replacement yields: 702 black 350 and color 300; 702XL black 1,100 and color 950. Epson prints one color number, not a separate count for cyan, magenta, and yellow. The page says the printer is designed for Epson cartridges only, not third-party cartridges or ink."
+    supplies702 = []
+    for color in colors:
+        yb = "350 ISO pages" if color == "Black" else "300 ISO pages"
+        yx = "1,100 ISO pages" if color == "Black" else "950 ISO pages"
+        supplies702.append(S("702", color, yield_text=yb, family="epson-702"))
+        supplies702.append(S("702XL", color, "high yield", yield_text=yx, family="epson-702"))
+    WF3720 = ("Epson WorkForce Pro WF-3720", "https://epson.com/For-Work/Printers/Inkjet/WorkForce-Pro-WF-3720-All-in-One-Printer/p/C11CF24201")
+    WF3730 = ("Epson WorkForce Pro WF-3730", "https://epson.com/For-Home/Printers/Inkjet/WorkForce-Pro-WF-3730-All-in-One-Printer/p/C11CH04201")
+    out.append(P("epson", "Epson WorkForce Pro WF-3720", "wf-3720", "702", "Epson 702 ink printers", "ink cartridges", supplies702, [WF3720],
+                 [y702, "Epson marked this printer Discontinued on the product page opened 29 Dec 2026. The ink and yield lines were still printed."]))
+    out.append(P("epson", "Epson WorkForce Pro WF-3730", "wf-3730", "702", "Epson 702 ink printers", "ink cartridges", supplies702, [WF3730],
+                 [y702, "Epson marked this printer Discontinued on the product page opened 29 Dec 2026. The ink and yield lines were still printed."]))
     return out
 
 TN760 = ("Brother TN760 high yield toner", "https://www.brother-usa.com/p/ink-toner/TN760")
@@ -196,6 +234,24 @@ def brother():
     for code in ink_models:
         slug = code.lower().replace(" ", "-")
         out.append(P("brother", "Brother " + code, slug, "lc406", "Brother LC406 printers", "ink cartridges", ink, [J4335, LC406_4, LC406C], [ynote]))
+    LC401_HELP = ("Brother Up to 1 Year of Ink in-box calculation", "https://help.brother-usa.com/app/answers/detail/a_id/182765/~/up-to-1-year-of-ink-in-box-calculation")
+    J1010 = ("Brother MFC-J1010DW", "https://www.brother-usa.com/p/inkjet-printers/MFCJ1010DW")
+    J1170 = ("Brother MFC-J1170DW", "https://www.brother-usa.com/p/inkjet-printers/MFCJ1170DW")
+    lc401 = [
+        S("LC401BK", "Black", yield_text="Up to 200 pages", family="brother-lc401"),
+        S("LC401XLBK", "Black", "high yield", yield_text="Up to 500 pages", family="brother-lc401"),
+        S("LC401C", "Cyan", yield_text="Up to 200 pages", family="brother-lc401"),
+        S("LC401XLC", "Cyan", "high yield", yield_text="Up to 500 pages", family="brother-lc401"),
+        S("LC401M", "Magenta", yield_text="Up to 200 pages", family="brother-lc401"),
+        S("LC401XLM", "Magenta", "high yield", yield_text="Up to 500 pages", family="brother-lc401"),
+        S("LC401Y", "Yellow", yield_text="Up to 200 pages", family="brother-lc401"),
+        S("LC401XLY", "Yellow", "high yield", yield_text="Up to 500 pages", family="brother-lc401"),
+    ]
+    y401 = "Brother's help answer prints replacement yields in accordance with ISO/IEC 24711: each standard LC401 cartridge up to 200 pages, and each LC401XL cartridge up to 500 pages. The same answer says these printers ship with starter cartridges."
+    out.append(P("brother", "Brother MFC-J1010DW", "mfc-j1010dw", "lc401", "Brother LC401 printers", "ink cartridges", lc401, [J1010, LC401_HELP],
+                 [y401, "Brother's MFC-J1010DW page says to choose Brother Genuine LC401 Standard or LC401XL High Yield replacement cartridges. The page was marked Discontinued when opened 29 Dec 2026."]))
+    out.append(P("brother", "Brother MFC-J1170DW", "mfc-j1170dw", "lc401", "Brother LC401 printers", "ink cartridges", lc401, [J1170, LC401_HELP],
+                 [y401, "Brother's MFC-J1170DW page says to choose Brother Genuine LC401 Standard or LC401XL High Yield replacement cartridges. The page was marked Discontinued when opened 29 Dec 2026."]))
     return out
 
 def printers():
