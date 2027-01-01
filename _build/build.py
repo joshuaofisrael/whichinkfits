@@ -45,11 +45,16 @@ CF_BEACON_TOKEN = "eac63f2b5dbc4539a2d95249baab6472"
 # Measurement id from the GA4 property. Empty until the owner sets G-XXXXXXXXXX.
 # python3 _build/check.py --launch fails while this is empty.
 GA4_ID = "G-HQK26SX9HN"
-# AdSense publisher id. Head script + meta only; no ad units yet.
+# AdSense publisher id. Kept in config; scripts stay held until LEGAL_HOLD_ADSENSE is false.
 ADSENSE_CLIENT = "ca-pub-5681559774142917"
+# Legal gate 2027-01: reversible feature holds. Do not delete IDs; change load behavior only.
+LEGAL_HOLD_ADSENSE = True
+LEGAL_GATE_DATE = "2027-01-01"
+LEGAL_GATE_DATE_H = "1 Jan 2027"
 HP_URL = "https://support.hp.com/us-en/document/ish_2405837-1980674-16"
 HP_TITLE = "Which cartridges work with my HP printer?"
 LEGAL_LINE = "© 2026 Joshua Israel Ventures LLC. All rights reserved. Which Ink Fits is a trade name of Joshua Israel Ventures LLC, a Florida limited liability company."
+NO_FIT_GUARANTEE = "Not a guarantee of fit. Confirm the number on the manufacturer's official compatibility page linked below and on the label on your printer."
 E = html.escape
 PAGES = []
 
@@ -148,6 +153,10 @@ def analytics_markup():
         "  var id = " + json.dumps(GA4_ID) + ";\n"
         "  if (!id) return;\n"
         "  try {\n"
+        "    if (navigator.globalPrivacyControl === true) {\n"
+        "      try { localStorage.setItem('wif-consent', 'denied'); } catch (e2) {}\n"
+        "      return;\n"
+        "    }\n"
         "    if (localStorage.getItem('wif-consent') === 'granted') {\n"
         "      gtag('consent', 'update', {'analytics_storage': 'granted'});\n"
         "      var s = document.createElement('script');\n"
@@ -155,7 +164,7 @@ def analytics_markup():
         "      s.src = 'https://www.googletagmanager.com/gtag/js?id=' + id;\n"
         "      document.head.appendChild(s);\n"
         "      gtag('js', new Date());\n"
-        "      gtag('config', id);\n"
+        "      gtag('config', id, {anonymize_ip: true, page_location: location.origin + location.pathname});\n"
         "      window.__wifGaLoaded = true;\n"
         "    }\n"
         "  } catch (e) {}\n"
@@ -165,10 +174,10 @@ def analytics_markup():
     )
     body = (
         '<div id="consent-banner" class="consent" role="region" aria-label="Cookie consent" hidden>'
-        '<p>Google Analytics 4 stays off until you accept. Cloudflare Web Analytics does not use cookies. <a href="/privacy/">Privacy</a></p>'
+        '<p>Google Analytics 4 and Cloudflare Web Analytics stay off until you accept. Reject keeps both unloaded. Global Privacy Control is treated as Reject. <a href="/privacy/">Privacy</a></p>'
         '<p class="consent-actions"><button type="button" id="consent-accept">Accept</button> '
         '<button type="button" id="consent-reject">Reject</button></p></div>\n'
-        '<script src="/assets/consent.js?v=1"></script>'
+        '<script src="/assets/consent.js?v=3"></script>'
     )
     return head, body
 
@@ -257,10 +266,17 @@ def page(path, title, desc, body, jsonld=None, crumbs=None, noindex=False, legal
             ('<li><a href="' + p + '">' + E(n) + "</a></li>" if i < len(crumbs) - 1 else '<li aria-current="page">' + E(n) + "</li>")
             for i, (p, n) in enumerate(crumbs)) + "</ol></nav>"
     robots = "noindex, follow" if (noindex or not LAUNCH) else "index, follow, max-image-preview:large"
-    beacon = ("<!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{\"token\": \"" + CF_BEACON_TOKEN + "\"}'></script><!-- End Cloudflare Web Analytics -->") if LAUNCH else "<!-- cf-beacon: added by the launch build -->"
+    # Beacon token stays in the page; consent.js loads the script only after Accept (LEGAL_HOLD_TRACKING_BEFORE_CONSENT).
+    beacon = (
+        "<!-- Cloudflare Web Analytics -->"
+        '<script id="cf-beacon-loader" type="text/plain" '
+        'data-cf-src="https://static.cloudflareinsights.com/beacon.min.js" '
+        "data-cf-beacon='{\"token\": \"" + CF_BEACON_TOKEN + "\"}'></script>"
+        "<!-- End Cloudflare Web Analytics -->"
+    ) if LAUNCH else "<!-- cf-beacon: added by the launch build -->"
     ga4_head, ga4_body = analytics_markup()
     adsense_head = ""
-    if False:  # AdSense detached 21 Nov 2026 until the account is approved (see seo-central/site-seo-rules.md). Do not re-add.
+    if LAUNCH and not LEGAL_HOLD_ADSENSE:
         adsense_head = (
             '<meta name="google-adsense-account" content="' + E(ADSENSE_CLIENT) + '">\n'
             '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='
@@ -288,7 +304,7 @@ def page(path, title, desc, body, jsonld=None, crumbs=None, noindex=False, legal
 </head><body><a class="skip" href="#main">Skip to content</a>
 <header class="site"><div class="wrap"><div class="brandwrap">{mark}<a class="brand" href="/"><span>{BRAND}</span></a></div><nav class="main" aria-label="Main">{nav}</nav></div></header>
 <main id="main" class="wrap">{bc}{body}</main>
-<footer class="site"><div class="wrap"><p><strong>{BRAND}</strong> lists the ink, toner, and bottle numbers the printer maker publishes for a model, and the printers a number fits. Independent, and not affiliated with HP, Canon, Epson, or Brother. Confirm the number on the maker's page and on your printer.</p>
+<footer class="site"><div class="wrap"><p><strong>{BRAND}</strong> lists the ink, toner, and bottle numbers the printer maker publishes for a model, and the printers a number is listed for. Independent, and not affiliated with HP, Canon, Epson, or Brother. Brand names are used nominatively only. This is not a guarantee of fit. Confirm the number on the maker's official page and on your printer.</p>
 <p class="flinks">{foot}</p>
 {foot_legal}</div></footer>
 {search}<script src="/assets/site.js?v=1" defer></script>{beacon}
@@ -316,7 +332,14 @@ def faq_html(faqs):
 
 def sources_html(sources, retrieved=None):
     when = retrieved or TODAY_H
-    return '<section class="sources" aria-labelledby="src-h"><h2 id="src-h">Sources</h2><ul>' + "".join("<li>" + ext(t, u) + "</li>" for t, u in sources) + f'<li>Retrieved {when}.</li></ul><p class="note">Which Ink Fits is independent and is not the manufacturer. Match the number on your printer and on the box, then confirm it on the source page.</p></section>'
+    return (
+        '<section class="sources" aria-labelledby="src-h"><h2 id="src-h">Sources</h2><ul>'
+        + "".join("<li>" + ext(t, u) + "</li>" for t, u in sources)
+        + f'<li>Retrieved {when}.</li></ul>'
+        f'<p class="note">Which Ink Fits is independent and is not the manufacturer. '
+        f'HP, Canon, Epson, and Brother names identify products only. '
+        f'{NO_FIT_GUARANTEE}</p></section>'
+    )
 
 def compare_box_html(title, lines):
     """Lookup/compare box for series and cartridge pages (engagement rule c)."""
@@ -597,8 +620,9 @@ def printer_page(p, series, fam):
     pub = PUBLISHED if extra_links else None
     body = f'''<article class="prose wide"><h1>{E(p["name"])} {E(medium_word(p["medium"]))}: which cartridges fit</h1>
 <p class="sub">By {BRAND} · Last verified {TODAY_H}</p>
-<div class="answer"><p><strong>Official numbers:</strong> {E(lead_nums)}.</p></div>
-<p>{"This model takes ink bottles, not a cartridge." if p["medium"]=="ink bottles" else "The table is the manufacturer's list for this model."} Yield is filled in only when that source prints a page yield.</p>
+<div class="answer"><p><strong>Manufacturer list as of {TODAY_H}:</strong> {E(lead_nums)}.</p>
+<p class="note">{E(NO_FIT_GUARANTEE)}</p></div>
+<p>{"This model takes ink bottles, not a cartridge." if p["medium"]=="ink bottles" else "The table repeats the manufacturer's official compatibility list for this model."} Yield is filled in only when that source prints a page yield. Numbers can change; recheck the linked manufacturer page before you buy.</p>
 {notes}{"".join(blocks)}
 <h2>Cartridge pages</h2><p>{", ".join(fam_links)}</p>
 {sib_html}
@@ -1017,11 +1041,11 @@ def cartridge_page(f):
                 break
         if len(sources) >= 6:
             break
-    desc = nice + " fits " + str(len(printers)) + " printers on the manufacturer lists checked " + TODAY_H + "."
+    desc = nice + " is listed for " + str(len(printers)) + " printers on the manufacturer lists checked " + TODAY_H + ". Not a guarantee of fit."
     medium = "ink bottles" if "bottle" in title else ("toner" if f["slug"] in ("hp-58a", "brother-tn-760") else "ink cartridges")
     if f["slug"] == "brother-dr-730":
         medium = "toner"
-    faqs = [("Which printers use " + nice + "?", str(len(printers)) + " printers on the manufacturer lists checked " + TODAY_H + " are linked on this page. If your model is not listed, it was not on those pages.")]
+    faqs = [("Which printers use " + nice + "?", str(len(printers)) + " printers on the manufacturer lists checked " + TODAY_H + " are linked on this page. If your model is not listed, it was not on those pages. This is not a guarantee of fit; confirm on the manufacturer page.")]
     faqs.extend(find_faqs(f["brand"], medium if medium != "toner" or f["slug"] != "brother-dr-730" else "toner"))
     extra_links = []
     if medium != "ink cartridges":
@@ -1030,7 +1054,11 @@ def cartridge_page(f):
     pub = PUBLISHED if extra_links else None
     modified = None
     sub = "By " + BRAND + " · Last verified " + TODAY_H
-    answer = "<strong>" + str(len(printers)) + " printers</strong> on the manufacturer lists below use this number. If your model is not in the list, it is not on the pages we checked."
+    answer = (
+        "<strong>" + str(len(printers)) + " printers</strong> appear on the manufacturer lists below for this number as of "
+        + TODAY_H + ". If your model is not in the list, it is not on the pages we checked. "
+        + E(NO_FIT_GUARANTEE)
+    )
     table_rows, table_url, table_when = rows, sources[0][1], None
     prose, end_reads, sources_when = "", "", None
     refresh = lookup_refresh(f["slug"], len(printers))
@@ -1510,14 +1538,14 @@ def home(printers, fams):
     links = "".join('<li><a href="' + h + '">' + E(n) + "</a></li>" for h, n in picks)
     brands = "".join('<li class="card"><h2><a href="/printers/' + b + '/">' + E(n) + "</a></h2><p>" + str(sum(1 for p in printers if p["brand"] == b)) + " models</p></li>" for b, n in BRANDS.items())
     faqs = [
-        ("Which page should I open?", "If the printer name is in front of you, open that model. If you have the number on the cartridge, toner, or bottle, open that cartridge page. Both lists come from the manufacturer pages, checked " + TODAY_H + "."),
-        ("How do I find the model number?", "Read the name on the front of the printer, then search for it above. The cartridge number is on the cartridge and on the box. The guide explains both."),
+        ("Which page should I open?", "If the printer name is in front of you, open that model. If you have the number on the cartridge, toner, or bottle, open that cartridge page. Both lists come from the manufacturer pages, checked " + TODAY_H + ". Confirm the number on the manufacturer page before you buy. This is not a guarantee of fit."),
+        ("How do I find the model number?", "Read the name on the front of the printer, then search for it above. The finder runs in your browser on a static index and does not send the query to our servers. The cartridge number is on the cartridge and on the box."),
         ("Do you list third party cartridges?", "No. A number appears here only when HP, Canon, Epson, or Brother prints it for that printer. We do not copy other stores' compatible ink charts."),
         ("What is the difference between a standard cartridge and a high yield cartridge?", "High yield means the manufacturer sells a larger fill of the same color. Both numbers are listed when the manufacturer lists both. Mixing them is described only where the manufacturer says it is allowed."),
         ("Are tank printers different?", "Yes. EcoTank and MegaTank models take ink bottles, not cartridges. Those pages say so in the first paragraph."),
     ]
     body = f'''<section class="hero"><h1>Which ink or toner fits your printer?</h1>
-<p class="answer">Search a printer model or a cartridge number. This guide repeats the lists HP, Canon, Epson, and Brother publish, and links the page each number came from. {len(printers)} printer pages, checked {TODAY_H}.</p>
+<p class="answer">Search a printer model or a cartridge number. This guide repeats the lists HP, Canon, Epson, and Brother publish, links the official page each number came from, and is not a guarantee of fit. {len(printers)} printer pages, checked {TODAY_H}. The finder runs in your browser only.</p>
 <form class="search" id="finder" role="search"><label for="q">Printer model or cartridge number</label><input id="q" name="q" type="search" placeholder="Try 2755e, 67, TR4720, TN760, ET-2800" autocomplete="off" enterkeyhint="search"></form>
 <ul id="search-results" hidden></ul>
 </section>
@@ -1536,21 +1564,23 @@ def simple(path, title, desc, h1, inner, crumb=None, legal=False, lastmod=None, 
 
 def legal_pages():
     simple("/about/", "About " + BRAND, "What Which Ink Fits is and how the printer lists are checked.", "About Which Ink Fits", f'''
-<p>Which Ink Fits answers two questions. Which cartridge, toner, or bottle fits this printer, and which printers does this number fit?</p>
-<h2>What we cover</h2><p>HP, Canon, Epson, and Brother, using each company's own compatibility pages. We add a model when that page names it. We leave it out when the page does not.</p>
-<h2>Independence</h2><p>Which Ink Fits is not affiliated with, endorsed by, or sponsored by HP, Canon, Epson, or Brother. Names are used only to identify the printers and supplies.</p>
-<p>See <a href="/methodology/">sources and methods</a>. To report a wrong number, <a href="/contact/">write to us</a>.</p>''')
+<p>Which Ink Fits is a trade name of Joshua Israel Ventures LLC, a Florida limited liability company. It answers two questions. Which cartridge, toner, or bottle a manufacturer lists for a printer, and which printers a number is listed for?</p>
+<h2>What we cover</h2><p>HP, Canon, Epson, and Brother, using each company's own compatibility pages. We add a model when that page names it. We leave it out when the page does not. Listing a number is not a guarantee that a supply will fit your unit.</p>
+<h2>Independence and trademarks</h2><p>Which Ink Fits is not affiliated with, endorsed by, or sponsored by HP, Canon, Epson, or Brother. Those names and trademarks are used nominatively only to identify the printers and supplies. No affiliation is claimed or implied.</p>
+<p>See <a href="/methodology/">sources and methods</a>. To report a wrong number, <a href="/contact/">write to us</a>.</p>''', lastmod=LEGAL_GATE_DATE, published=TODAY)
     simple("/methodology/", "Sources and methods | " + BRAND, "Where the cartridge lists come from and what we leave out.", "Sources and methods", f'''
-<p>Last verified {TODAY_H}.</p>
-<h2>What we use</h2><p>HP's support document <a href="{HP_URL}" rel="nofollow noopener">Which cartridges work with my HP printer?</a>, plus the HP toner page for the LaserJet Pro M428 and the HP Canada page for the ENVY 6055e. Canon shop and Knowledge Base pages. Epson product, ink, and FAQ pages. Brother product pages for TN760, the DR730 bundle, LC406, and the MFC-J4335DW.</p>
+<p>Last verified {TODAY_H}. Legal-gate notes updated {LEGAL_GATE_DATE_H}.</p>
+<h2>What we use</h2><p>HP's support document <a href="{HP_URL}" rel="nofollow noopener">Which cartridges work with my HP printer?</a>, plus the HP toner page for the LaserJet Pro M428 and the HP Canada page for the ENVY 6055e. Canon shop and Knowledge Base pages. Epson product, ink, and FAQ pages. Brother product pages for TN760, the DR730 bundle, LC406, and the MFC-J4335DW. Each model and cartridge page links the manufacturer URL and the date we checked it.</p>
 <h2>What we leave out</h2><p>We do not copy a store's compatible ink chart. We do not list a third party number. If a cell on HP's table is ambiguous, that section is skipped. If two HP sections disagree about one model, the page shows both and says so. Page yield is blank when the source does not print one. HP's other region columns are quoted, and they do not yet have their own cartridge pages.</p>
+<h2>No guarantee of fit</h2><p>We repeat manufacturer-published part numbers. We do not promise that a supply will work in your printer. Confirm against the manufacturer's official compatibility list and the label on the printer before you buy.</p>
+<h2>Finder search</h2><p>The home page finder filters a static search index in your browser. Your query is not sent to our servers. That is an in-browser lookup of pages already on this site, not a live query of manufacturer databases.</p>
 <h2>Yields and prices</h2><p>Checked {CHECKED_1121_H}. A yield guide quotes the cartridge specification that prints the page count. It does not turn a monthly plan, a printer price, or a $0.00 display into a cost per page. If two maker pages disagree, the guide says so and does not pick a winner.</p>
-<h2>Dates</h2><p>The date on a page is the day we checked the source, not a refreshed stamp. We change it when the numbers change.</p>''', lastmod=CHECKED_1121, published=TODAY)
+<h2>Dates</h2><p>The date on a page is the day we checked the source, not a refreshed stamp. We change it when the numbers change.</p>''', lastmod=LEGAL_GATE_DATE, published=TODAY)
     simple("/image-policy/", "Image policy | " + BRAND, "How Which Ink Fits handles images, logos, and diagrams.", "Image policy", f'''
-<p>Last updated {CHECKED_1121_H}.</p>
-<p>The mark in the header is our own drawing of an ink drop, and that image links to this page. We do not display HP, Canon, Epson, or Brother logos, and we do not use their product photos.</p>
+<p>Last updated {LEGAL_GATE_DATE_H}.</p>
+<p>The mark in the header is our own drawing of an ink drop, and that image links to this page. We do not display HP, Canon, Epson, or Brother logos, and we do not use their product photos. Brand names appear in text only, used nominatively to identify products.</p>
 <p>When a guide or a printer hub shows a photo, that photo is AI-generated. The caption says so, and the image links to this page. It is a plain news-style picture. It does not show a real person, a brand logo, or readable text.</p>
-<p>Questions: <a href="/contact/">contact</a> or the <a href="/copyright/">copyright page</a>.</p>''', lastmod=CHECKED_1121, published=TODAY)
+<p>Questions: <a href="/contact/">contact</a> or the <a href="/copyright/">copyright page</a>.</p>''', lastmod=LEGAL_GATE_DATE, published=TODAY)
 
     simple("/contact/", "Contact " + BRAND, "Write to Which Ink Fits about a wrong cartridge number or a missing model.", "Contact", '''
 <p>For a correction or a model request, email <a href="mailto:joshuaofisrael@gmail.com">joshuaofisrael@gmail.com</a>.</p>
@@ -1566,27 +1596,27 @@ def legal_pages():
 <h2>Disclaimer of warranties and limitation of liability</h2><p>The site is provided as is. To the fullest extent permitted by law, Joshua Israel Ventures LLC is not liable for a purchase you make from a number on this site. Our total liability for a claim relating to the site is limited to 100 US dollars.</p>
 <h2>Governing law</h2><p>These terms are governed by the laws of the State of Florida, without regard to conflict of law rules.</p>
 <h2>Changes</h2><p>The date above is the current version. Questions: <a href="/contact/">contact</a>.</p>'''),
-        "/privacy/": ("Privacy", f'''<p>Last updated {PUBLISHED_TODAY_H}. Which Ink Fits (whichinkfits.com) is a trade name of Joshua Israel Ventures LLC, a Florida limited liability company.</p>
-<h2>Analytics</h2><p>The launch build uses Cloudflare Web Analytics and Google Analytics 4.</p><p>Cloudflare Web Analytics is on every launch page and counts page views. That product does not use cookies and does not track you across other sites.</p><p>Google Analytics 4 loads only after you accept the banner. Before that choice, Consent Mode v2 leaves analytics storage and ad storage denied, and the GA4 script is not requested. Accepting turns on analytics storage only. Ad storage stays denied. The launch build puts Cookie settings in the footer so you can accept or reject later. Rejecting keeps Google Analytics 4 unloaded.</p>
+        "/privacy/": ("Privacy", f'''<p>Last updated {LEGAL_GATE_DATE_H}. Which Ink Fits (whichinkfits.com) is a trade name of Joshua Israel Ventures LLC, a Florida limited liability company.</p>
+<h2>Analytics</h2><p>The launch build can use Cloudflare Web Analytics (token kept in the page) and Google Analytics 4 (measurement id {GA4_ID}).</p><p>Both stay off until you Accept the banner. Before that choice, and after Reject or withdrawal via Cookie settings, Consent Mode v2 keeps ad_storage, analytics_storage, ad_user_data, and ad_personalization denied. The GA4 script and the Cloudflare beacon script are not requested. Accepting turns on analytics_storage only and then loads those scripts. Ad storage stays denied. Global Privacy Control (navigator.globalPrivacyControl) is treated as Reject. When GA4 runs, page_location is limited to origin plus path so query strings are not sent.</p>
 <h2>Email</h2><p>If you email joshuaofisrael@gmail.com, we use your address and message to reply, and we keep them only as long as we need to.</p>
-<h2>Advertising</h2><p>Which Ink Fits includes Google AdSense account tags (publisher {ADSENSE_CLIENT}) so the site can show ads. There are no affiliate links. Consent Mode keeps ad storage denied unless you later accept advertising cookies. When ads appear, they will be labeled. You can opt out of personalized ads at Google's ad settings and at aboutads.info. See the <a href="/ad-disclosure/">advertising disclosure</a> and our <a href="/ads.txt">ads.txt</a> file.</p>
-<h2>Google advertising cookies and your choices</h2><p>Third-party vendors, including Google, use cookies to serve ads based on a user's prior visits to this website or other websites. Google's use of advertising cookies enables it and its partners to serve ads based on your visit to this site and/or other sites on the Internet. You may opt out of personalized advertising by visiting <a href="https://adssettings.google.com/" rel="nofollow noopener">Google Ads Settings</a>. Alternatively, you can opt out of a third-party vendor's use of cookies for personalized advertising at <a href="https://www.aboutads.info/choices/" rel="nofollow noopener">aboutads.info/choices</a>. For more information, see <a href="https://policies.google.com/technologies/partner-sites" rel="nofollow noopener">how Google uses information from sites or apps that use its services</a>.</p>
+<h2>Advertising</h2><p>Which Ink Fits does not currently load AdSense or other ad network scripts. Publisher id {ADSENSE_CLIENT} is reserved in the build config and held behind LEGAL_HOLD_ADSENSE. The committed ads.txt file is empty while ads are held. There are no affiliate links. See the <a href="/ad-disclosure/">advertising disclosure</a>.</p>
+<h2>If ads are enabled later</h2><p>Personalized ads in the EEA, UK, or Switzerland would require a Google-certified CMP before personalized delivery. Until then any future ads would need to stay non-personalized or remain held. You may review Google ad settings at <a href="https://adssettings.google.com/" rel="nofollow noopener">adssettings.google.com</a> and industry opt-outs at <a href="https://www.aboutads.info/choices/" rel="nofollow noopener">aboutads.info/choices</a>.</p>
 <h2>Hosting</h2><p>The site is hosted on GitHub Pages, which may log IP addresses for security.</p>
 <h2>Children</h2><p>The site is a general audience site. We do not knowingly collect information from children under 13.</p>'''),
-        "/disclaimer/": ("Disclaimer", f'''<p>Last updated {D}.</p>
-<h2>Not the manufacturer</h2><p>Which Ink Fits is an independent site. It is not affiliated with, endorsed by, or sponsored by HP, Canon, Epson, or Brother. Names identify the products. They do not imply a relationship.</p>
-<h2>Confirm before you buy</h2><p>Cartridge numbers differ by country and can change. The manufacturer page and the label on your printer come first. A blank yield means the source we used did not print a page yield.</p>
+        "/disclaimer/": ("Disclaimer", f'''<p>Last updated {LEGAL_GATE_DATE_H}.</p>
+<h2>Not the manufacturer</h2><p>Which Ink Fits is an independent site operated by Joshua Israel Ventures LLC. It is not affiliated with, endorsed by, or sponsored by HP, Canon, Epson, or Brother. Names and trademarks identify the products (nominative use only). They do not imply a relationship.</p>
+<h2>No guarantee of fit</h2><p>Cartridge numbers differ by country and can change. This site repeats manufacturer-published lists with a verified date. It is not a promise that a supply will fit, work, or be supported in your printer. The manufacturer's official compatibility page and the label on your printer come first. A blank yield means the source we used did not print a page yield.</p>
 <h2>No recommendation on other ink</h2><p>We quote what the manufacturer says about its own supplies. We do not tell you to buy or avoid third party ink or toner.</p>'''),
         "/copyright/": ("Copyright and DMCA", f'''<p>Last updated {D}. Original text and design on Which Ink Fits are owned by Joshua Israel Ventures LLC. Facts are cited to the manufacturer pages. See the <a href="/image-policy/">image policy</a>.</p>
 <h2>Notice</h2><p>If you believe material on this site infringes a copyright you own, email <a href="mailto:joshuaofisrael@gmail.com">joshuaofisrael@gmail.com</a> with your name, a description of the work, the page address, a statement that you have a good faith belief the use is not authorized, a statement under penalty of perjury that the notice is accurate and that you are the owner or authorized to act for the owner, and your signature. We review notices and remove material where that is the right step.</p>
 <h2>Counter notice</h2><p>If we removed something you sent and you believe that was a mistake, you may send a counter notice with the details required by 17 U.S.C. section 512(g).</p>'''),
-        "/ad-disclosure/": ("Advertising disclosure", f'''<p>Last updated {PUBLISHED_TODAY_H}. Which Ink Fits is free to use and has no affiliate links. The site includes Google AdSense account tags (publisher {ADSENSE_CLIENT}) so ads can appear. Ad units are not placed yet. When ads or sponsored links appear, they will be labeled. A manufacturer cannot change a cartridge list by paying us.</p>
+        "/ad-disclosure/": ("Advertising disclosure", f'''<p>Last updated {LEGAL_GATE_DATE_H}. Which Ink Fits is free to use and has no affiliate links. AdSense and other ad network scripts are not loaded while LEGAL_HOLD_ADSENSE is on. Publisher id {ADSENSE_CLIENT} remains in the build config only. ads.txt is empty while ads are held. When ads or sponsored links appear, they will be labeled. A manufacturer cannot change a cartridge list by paying us.</p>
 <p>Questions: <a href="/contact/">contact</a>.</p>'''),
     }
     for pth, (h1, inner) in legal.items():
         body = '<article class="prose"><h1>' + E(h1) + "</h1>" + inner + '<p class="legal-line">' + LEGAL_LINE + "</p></article>"
-        desc = "How Which Ink Fits uses Google Analytics 4, Cloudflare Web Analytics, and AdSense." if pth == "/privacy/" else h1 + " for Which Ink Fits."
-        lm = PUBLISHED_TODAY if pth in ("/privacy/", "/ad-disclosure/") else None
+        desc = "How Which Ink Fits uses Google Analytics 4 and Cloudflare Web Analytics, and when ads stay held." if pth == "/privacy/" else h1 + " for Which Ink Fits."
+        lm = LEGAL_GATE_DATE if pth in ("/privacy/", "/ad-disclosure/", "/disclaimer/") else None
         write(pth, page(pth, h1 + " | " + BRAND, desc, body, None, [("/", "Home"), (pth, h1)], legal=True, lastmod=lm))
 
 def not_found():

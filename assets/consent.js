@@ -12,6 +12,23 @@
   }
   if (typeof window.gtag !== "function") window.gtag = gtag;
 
+  function cleanPageLocation() {
+    try {
+      return location.origin + location.pathname;
+    } catch (e) {
+      return undefined;
+    }
+  }
+
+  function denyAll() {
+    window.gtag("consent", "update", {
+      ad_storage: "denied",
+      ad_user_data: "denied",
+      ad_personalization: "denied",
+      analytics_storage: "denied"
+    });
+  }
+
   function loadGa() {
     if (!gaId || window.__wifGaLoaded) return;
     window.__wifGaLoaded = true;
@@ -21,7 +38,22 @@
     s.src = src;
     document.head.appendChild(s);
     window.gtag("js", new Date());
-    window.gtag("config", gaId);
+    var cfg = { anonymize_ip: true };
+    var loc = cleanPageLocation();
+    if (loc) cfg.page_location = loc;
+    window.gtag("config", gaId, cfg);
+  }
+
+  function loadBeacon() {
+    var el = document.getElementById("cf-beacon-loader");
+    if (!el || window.__wifCfLoaded) return;
+    window.__wifCfLoaded = true;
+    var s = document.createElement("script");
+    s.defer = true;
+    s.src = el.getAttribute("data-cf-src") || "https://static.cloudflareinsights.com/beacon.min.js";
+    var beacon = el.getAttribute("data-cf-beacon");
+    if (beacon) s.setAttribute("data-cf-beacon", beacon);
+    document.head.appendChild(s);
   }
 
   function hide() {
@@ -32,15 +64,13 @@
   }
 
   function choose(value) {
+    if (gpcReject()) value = "denied";
     try { localStorage.setItem(KEY, value); } catch (e) {}
-    if (value === "granted") loadGa();
-    else {
-      window.gtag("consent", "update", {
-        ad_storage: "denied",
-        ad_user_data: "denied",
-        ad_personalization: "denied",
-        analytics_storage: "denied"
-      });
+    if (value === "granted") {
+      loadGa();
+      loadBeacon();
+    } else {
+      denyAll();
     }
     hide();
   }
@@ -52,10 +82,28 @@
     if (accept) accept.focus();
   }
 
+  function gpcReject() {
+    try {
+      if (navigator.globalPrivacyControl === true) return true;
+    } catch (e) {}
+    return false;
+  }
+
   var saved = "";
   try { saved = localStorage.getItem(KEY) || ""; } catch (e) {}
-  if (saved === "granted") loadGa();
-  else if (!saved && banner) banner.hidden = false;
+
+  if (gpcReject()) {
+    try { localStorage.setItem(KEY, "denied"); } catch (e) {}
+    denyAll();
+    if (banner) banner.hidden = true;
+  } else if (saved === "granted") {
+    loadGa();
+    loadBeacon();
+  } else if (saved === "denied") {
+    denyAll();
+  } else if (banner) {
+    banner.hidden = false;
+  }
 
   var acceptBtn = document.getElementById("consent-accept");
   var rejectBtn = document.getElementById("consent-reject");
