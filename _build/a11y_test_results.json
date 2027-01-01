@@ -1,0 +1,30 @@
+{
+  "note": "Automated axe-core only; not a conformance claim.",
+  "pages": [
+    {
+      "path": "/",
+      "violations": [],
+      "passes": 28
+    },
+    {
+      "path": "/privacy/",
+      "violations": [],
+      "passes": 23
+    },
+    {
+      "path": "/printers/hp/deskjet-2755e/",
+      "violations": [],
+      "passes": 27
+    },
+    {
+      "path": "/ad-disclosure/",
+      "violations": [],
+      "passes": 23
+    },
+    {
+      "path": "/disclaimer/",
+      "violations": [],
+      "passes": 23
+    }
+  ]
+}

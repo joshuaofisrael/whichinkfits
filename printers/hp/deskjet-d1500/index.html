@@ -22,6 +22,10 @@ gtag('consent', 'default', {
   var id = "G-HQK26SX9HN";
   if (!id) return;
   try {
+    if (navigator.globalPrivacyControl === true) {
+      try { localStorage.setItem('wif-consent', 'denied'); } catch (e2) {}
+      return;
+    }
     if (localStorage.getItem('wif-consent') === 'granted') {
       gtag('consent', 'update', {'analytics_storage': 'granted'});
       var s = document.createElement('script');
@@ -29,7 +33,7 @@ gtag('consent', 'default', {
       s.src = 'https://www.googletagmanager.com/gtag/js?id=' + id;
       document.head.appendChild(s);
       gtag('js', new Date());
-      gtag('config', id);
+      gtag('config', id, {anonymize_ip: true, page_location: location.origin + location.pathname});
       window.__wifGaLoaded = true;
     }
   } catch (e) {}
@@ -47,13 +51,13 @@ gtag('consent', 'default', {
 
 
 <section class="faq" aria-labelledby="faq-h"><h2 id="faq-h">Frequently asked questions</h2><details><summary>Which model should I open?</summary><p>Match the name on the front of the printer to one of the 7 models below. The model page has the supply table.</p></details><details><summary>Do these models use the same numbers?</summary><p>On the manufacturer lists checked 16 Nov 2026, every model linked here shows the same numbers: 21, 22.</p></details></section>
-<section class="sources" aria-labelledby="src-h"><h2 id="src-h">Sources</h2><ul><li><a href="https://support.hp.com/us-en/document/ish_2405837-1980674-16" rel="nofollow noopener" target="_blank">Which cartridges work with my HP printer?</a></li><li>Retrieved 16 Nov 2026.</li></ul><p class="note">Which Ink Fits is independent and is not the manufacturer. Match the number on your printer and on the box, then confirm it on the source page.</p></section>
+<section class="sources" aria-labelledby="src-h"><h2 id="src-h">Sources</h2><ul><li><a href="https://support.hp.com/us-en/document/ish_2405837-1980674-16" rel="nofollow noopener" target="_blank">Which cartridges work with my HP printer?</a></li><li>Retrieved 16 Nov 2026.</li></ul><p class="note">Which Ink Fits is independent and is not the manufacturer. HP, Canon, Epson, and Brother names identify products only. Not a guarantee of fit. Confirm the number on the manufacturer's official compatibility page linked below and on the label on your printer.</p></section>
 
 <p><a href="/printers/hp/">All HP models</a> · <a href="/guides/find-the-model-number/">How to find the model number</a></p></article></main>
-<footer class="site"><div class="wrap"><p><strong>Which Ink Fits</strong> lists the ink, toner, and bottle numbers the printer maker publishes for a model, and the printers a number fits. Independent, and not affiliated with HP, Canon, Epson, or Brother. Confirm the number on the maker's page and on your printer.</p>
+<footer class="site"><div class="wrap"><p><strong>Which Ink Fits</strong> lists the ink, toner, and bottle numbers the printer maker publishes for a model, and the printers a number is listed for. Independent, and not affiliated with HP, Canon, Epson, or Brother. Brand names are used nominatively only. This is not a guarantee of fit. Confirm the number on the maker's official page and on your printer.</p>
 <p class="flinks"><a href="/about/">About</a> | <a href="/methodology/">Sources and methods</a> | <a href="/image-policy/">Image policy</a> | <a href="/terms/">Terms of use</a> | <a href="/privacy/">Privacy</a> | <a href="/disclaimer/">Disclaimer</a> | <a href="/ad-disclosure/">Advertising disclosure</a> | <a href="/copyright/">Copyright and DMCA</a> | <a href="/contact/">Contact</a> | <a href="#cookie-settings" id="cookie-settings">Cookie settings</a></p>
 </div></footer>
-<script src="/assets/site.js?v=1" defer></script><!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "eac63f2b5dbc4539a2d95249baab6472"}'></script><!-- End Cloudflare Web Analytics -->
-<div id="consent-banner" class="consent" role="region" aria-label="Cookie consent" hidden><p>Google Analytics 4 stays off until you accept. Cloudflare Web Analytics does not use cookies. <a href="/privacy/">Privacy</a></p><p class="consent-actions"><button type="button" id="consent-accept">Accept</button> <button type="button" id="consent-reject">Reject</button></p></div>
-<script src="/assets/consent.js?v=1"></script>
+<script src="/assets/site.js?v=1" defer></script><!-- Cloudflare Web Analytics --><script id="cf-beacon-loader" type="text/plain" data-cf-src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "eac63f2b5dbc4539a2d95249baab6472"}'></script><!-- End Cloudflare Web Analytics -->
+<div id="consent-banner" class="consent" role="region" aria-label="Cookie consent" hidden><p>Google Analytics 4 and Cloudflare Web Analytics stay off until you accept. Reject keeps both unloaded. Global Privacy Control is treated as Reject. <a href="/privacy/">Privacy</a></p><p class="consent-actions"><button type="button" id="consent-accept">Accept</button> <button type="button" id="consent-reject">Reject</button></p></div>
+<script src="/assets/consent.js?v=3"></script>
 </body></html>

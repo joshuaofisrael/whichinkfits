@@ -28,7 +28,7 @@ def _thin_rel(rel):
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LAUNCH = "--launch" in sys.argv
-LEGAL = {"terms", "privacy", "disclaimer", "copyright", "ad-disclosure"}
+LEGAL = {"terms", "privacy", "disclaimer", "copyright", "ad-disclosure", "about"}
 INFO = {"about", "methodology", "image-policy", "contact", "terms", "privacy", "disclaimer", "copyright", "ad-disclosure"}
 FOOT = [("/about/", "About"), ("/contact/", "Contact"), ("/privacy/", "Privacy"), ("/terms/", "Terms"),
         ("/disclaimer/", "Disclaimer"), ("/copyright/", "Copyright"), ("/ad-disclosure/", "Advertising"),
@@ -84,6 +84,9 @@ for f in files:
         if "static.cloudflareinsights.com/beacon.min.js" not in h or (BEACON and BEACON not in h):
             print("nobeacon", rel)
             bad += 1
+        if 'id="cf-beacon-loader"' not in h or 'type="text/plain"' not in h:
+            print("beacon-not-gated", rel)
+            bad += 1
         if "https://www.googletagmanager.com/gtag/js?id=" not in h or 'id="ga4-loader"' not in h:
             print("noga4", rel)
             bad += 1
@@ -96,6 +99,9 @@ for f in files:
         if 'id="cookie-settings"' not in h or "Cookie settings" not in h:
             print("nocookie", rel)
             bad += 1
+        if "pagead2.googlesyndication.com" in h or "adsbygoogle" in h:
+            print("adsense-loaded", rel)
+            bad += 1
         if "noindex" in h and rel != "404.html" and not _thin_rel(rel):
             print("noindex", rel)
             bad += 1
@@ -107,6 +113,9 @@ for f in files:
         bad += 1
     if re.search(r"amazon\.com|amzn\.to|[?&]tag=|ascsubtag", h, re.I):
         print("affiliate", rel)
+        bad += 1
+    if re.search(r"guaranteed fit|100% compatible|will always fit|fits every", h, re.I):
+        print("fit-guarantee", rel)
         bad += 1
     t = html.unescape(re.search(r"<title>(.*?)</title>", h).group(1))
     if not t or len(t) > 59:

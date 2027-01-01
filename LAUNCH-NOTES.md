@@ -16,7 +16,7 @@ Use the measurement id from the GA4 property. The constant ships as an empty str
 
 `python3 _build/check.py --launch` prints `ga4-id-empty` and exits 1 while `GA4_ID` is empty or is not a `G-` id. It also exits 1 if any page is missing the Cloudflare Web Analytics beacon or the GA4 loader (`https://www.googletagmanager.com/gtag/js?id=` plus `id="ga4-loader"`).
 
-Consent Mode v2 defaults are denied. `assets/consent.js` loads gtag only after the visitor accepts the banner. Cookie settings in the footer opens that banner again. Rejecting leaves the GA4 script unloaded. The Cloudflare beacon stays on every launch page.
+Consent Mode v2 defaults are denied. `assets/consent.js` loads gtag and the Cloudflare beacon only after the visitor accepts the banner. Cookie settings in the footer opens that banner again. Rejecting leaves both scripts unloaded. Global Privacy Control is treated as Reject. AdSense stays behind `LEGAL_HOLD_ADSENSE` (no pagead script; empty ads.txt).
 
 ## 2. Build and check
 

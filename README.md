@@ -24,4 +24,4 @@ Checked 16 Nov 2026: 826 printer pages, 70 cartridge and bottle pages, series hu
 
 The exact commands, the empty `GA4_ID` gate, and IndexNow are in [LAUNCH-NOTES.md](LAUNCH-NOTES.md). The CNAME file is `whichinkfits.com`. While `noindex` is present, `./indexnow.sh` does not ping. After `--launch` and a deploy, run `./indexnow.sh`.
 
-Contact mail goes to joshuaofisrael@gmail.com. There are no affiliate links and no ads.
+Contact mail goes to joshuaofisrael@gmail.com. There are no affiliate links. AdSense scripts stay held (`LEGAL_HOLD_ADSENSE`); ads.txt is empty while held.
