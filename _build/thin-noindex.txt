@@ -214,7 +214,6 @@ printers/hp/deskjet-d2680
 printers/hp/deskjet-d4100
 printers/hp/deskjet-d4145
 printers/hp/deskjet-d4155
-printers/hp/deskjet-d4160
 printers/hp/deskjet-d4163
 printers/hp/deskjet-d4168
 printers/hp/deskjet-d5500
@@ -783,7 +782,6 @@ printers/hp/photosmart-c4635
 printers/hp/photosmart-c4640
 printers/hp/photosmart-c4650
 printers/hp/photosmart-c4670
-printers/hp/photosmart-c4680
 printers/hp/photosmart-c4683
 printers/hp/photosmart-c4685
 printers/hp/photosmart-c4688
